@@ -8,11 +8,16 @@ import '@fontsource/alegreya-sans/700.css'
 import './index.css'
 import { AppShell } from './AppShell.tsx'
 import { HomePage } from './HomePage.tsx'
+import { LoginPage, RegisterPage, RequireAuth } from './AuthPages.tsx'
 
 const router = createBrowserRouter([
   {
     element: <AppShell />,
-    children: [{ index: true, element: <HomePage /> }],
+    children: [
+      { path: 'login', element: <LoginPage /> },
+      { path: 'register', element: <RegisterPage /> },
+      { element: <RequireAuth />, children: [{ index: true, element: <HomePage /> }] },
+    ],
   },
 ])
 
