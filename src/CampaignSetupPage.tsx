@@ -1,30 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from './api.ts'
-
-export type CharacterClass = 'MountainGoat' | 'UltraNomad' | 'IronWarden'
-
-export type CampaignDto = {
-  id: number
-  raceName: string
-  raceDistanceKm: number
-  raceElevationGainM: number
-  class: CharacterClass
-  suggestedClass: CharacterClass
-  bossHp: number
-  bossHeight: number
-  longRunTargetKm: number
-  climbTargetM: number
-  startDate: string
-  endDate: string
-  createdAtUtc: string
-}
-
-const characterClasses: Record<CharacterClass, { name: string; suitedTo: string; bonus: string }> = {
-  MountainGoat: { name: 'Mountain Goat', suitedTo: 'Steep races', bonus: '+10% VRT XP' },
-  UltraNomad: { name: 'Ultra Nomad', suitedTo: 'Long, flatter races', bonus: '+10% END XP' },
-  IronWarden: { name: 'Iron Warden', suitedTo: 'Strength focus, injury-prone athletes', bonus: '+10% STR XP' },
-}
+import { characterClasses, type CampaignDto, type CharacterClass } from './campaign.ts'
 
 // Same rule as CampaignRules.SuggestClass in the API: 30 m of climb per km or more. Compared in hundredths of a km so floats never tip the edge.
 function suggestClass(distanceKm: number, elevationGainM: number): CharacterClass | null {
