@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
 import { characterClasses, type CampaignDto } from './campaign.ts'
+import { StravaCard } from './strava.tsx'
 
 type ActiveCampaign =
   | { status: 'loading' }
@@ -104,7 +105,7 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
 
       <section className="panel dashboard-wide">
         <h2 className="divider-heading">Activities</h2>
-        <p className="muted">No activities yet. Connecting Strava comes next, and your training will appear here.</p>
+        <StravaCard />
       </section>
     </div>
   )

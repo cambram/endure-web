@@ -10,6 +10,7 @@ import { AppShell } from './AppShell.tsx'
 import { HomePage } from './HomePage.tsx'
 import { LoginPage, RegisterPage, RequireAuth } from './AuthPages.tsx'
 import { CampaignSetupPage } from './CampaignSetupPage.tsx'
+import { StravaCallbackPage } from './strava.tsx'
 
 const router = createBrowserRouter([
   {
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'campaign/new', element: <CampaignSetupPage /> },
+          { path: 'strava/callback', element: <StravaCallbackPage /> },
         ],
       },
     ],

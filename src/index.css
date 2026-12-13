@@ -342,3 +342,26 @@ button:disabled {
   font-size: 1.5rem;
   color: var(--color-gold);
 }
+
+.strava-card {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.strava-card > p {
+  margin: 0;
+}
+
+.strava-connect {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  line-height: 0;
+}
+
+.strava-connected {
+  margin: 0;
+  color: var(--color-gold);
+}
