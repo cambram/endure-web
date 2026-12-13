@@ -1,25 +1,32 @@
 import { useEffect, useState } from 'react'
-import { api } from './api.ts'
+import { Navigate } from 'react-router'
+import { api, ApiError } from './api.ts'
+import type { CampaignDto } from './CampaignSetupPage.tsx'
 
-type AppUserDto = {
-  id: string
-  email: string
-  timezone: string
-  createdAtUtc: string
-}
+type ActiveCampaign = { status: 'loading' } | { status: 'none' } | { status: 'found'; campaign: CampaignDto }
 
 export function HomePage() {
-  const [appUser, setAppUser] = useState<AppUserDto | null>(null)
+  const [active, setActive] = useState<ActiveCampaign>({ status: 'loading' })
 
   useEffect(() => {
-    api<AppUserDto>('/api/users/me').then(setAppUser, () => {})
+    api<CampaignDto>('/api/campaigns/active').then(
+      (campaign) => setActive({ status: 'found', campaign }),
+      (error) => {
+        if (error instanceof ApiError && error.status === 404) {
+          setActive({ status: 'none' })
+        }
+      },
+    )
   }, [])
+
+  if (active.status === 'none') {
+    return <Navigate to="/campaign/new" replace />
+  }
 
   return (
     <section className="panel">
       <h1 className="divider-heading">Your Campaign Awaits</h1>
-      {appUser && <p>Signed in as {appUser.email}</p>}
-      <p className="muted">Choose your race, pick your class and prepare for the final boss.</p>
+      {active.status === 'found' && <p>Your quest: {active.campaign.raceName}</p>}
     </section>
   )
 }

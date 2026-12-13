@@ -9,6 +9,7 @@ import './index.css'
 import { AppShell } from './AppShell.tsx'
 import { HomePage } from './HomePage.tsx'
 import { LoginPage, RegisterPage, RequireAuth } from './AuthPages.tsx'
+import { CampaignSetupPage } from './CampaignSetupPage.tsx'
 
 const router = createBrowserRouter([
   {
@@ -16,7 +17,13 @@ const router = createBrowserRouter([
     children: [
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
-      { element: <RequireAuth />, children: [{ index: true, element: <HomePage /> }] },
+      {
+        element: <RequireAuth />,
+        children: [
+          { index: true, element: <HomePage /> },
+          { path: 'campaign/new', element: <CampaignSetupPage /> },
+        ],
+      },
     ],
   },
 ])
