@@ -105,7 +105,7 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
 
       <section className="panel dashboard-wide">
         <h2 className="divider-heading">Activities</h2>
-        <StravaCard />
+        <StravaCard campaignId={campaign.id} lastSyncedAtUtc={campaign.lastSyncedAtUtc} />
       </section>
     </div>
   )

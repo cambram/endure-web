@@ -11,9 +11,44 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong.'
 }
 
-export function StravaCard() {
+type ActivityDto = {
+  id: number
+  name: string
+  sportType: string
+  distanceM: number
+  movingTimeS: number
+  totalElevationGainM: number
+  startDateLocal: string
+}
+
+type SyncDto = { skipped: boolean; activityCount: number; lastSyncedAtUtc: string | null }
+
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+
+function formatDuration(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  const mm = String(minutes).padStart(2, '0')
+  const ss = String(seconds).padStart(2, '0')
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${minutes}:${ss}`
+}
+
+function formatActivityDate(localIso: string) {
+  return new Date(localIso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function formatLastSynced(utcIso: string | null) {
+  if (utcIso === null) return 'never'
+  return new Date(utcIso.endsWith('Z') ? utcIso : `${utcIso}Z`).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+export function StravaCard({ campaignId, lastSyncedAtUtc }: { campaignId: number; lastSyncedAtUtc: string | null }) {
   const [status, setStatus] = useState<StravaStatus>('loading')
   const [error, setError] = useState<string | null>(null)
+  const [activities, setActivities] = useState<ActivityDto[] | null>(null)
+  const [lastSynced, setLastSynced] = useState(lastSyncedAtUtc)
+  const [syncing, setSyncing] = useState(false)
 
   useEffect(() => {
     api<UserDto>('/api/users/me').then(
@@ -23,7 +58,8 @@ export function StravaCard() {
         setStatus('failed')
       },
     )
-  }, [])
+    api<ActivityDto[]>(`/api/campaigns/${campaignId}/activities`).then(setActivities, (e) => setError(errorMessage(e)))
+  }, [campaignId])
 
   async function connect() {
     setError(null)
@@ -35,21 +71,86 @@ export function StravaCard() {
     }
   }
 
+  async function syncNow() {
+    setError(null)
+    setSyncing(true)
+    try {
+      const result = await api<SyncDto>('/api/strava/sync', { method: 'POST' })
+      setLastSynced(result.lastSyncedAtUtc)
+      setActivities(await api<ActivityDto[]>(`/api/campaigns/${campaignId}/activities`))
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  async function disconnect() {
+    setError(null)
+    try {
+      await api<UserDto>('/api/strava/connection', { method: 'DELETE' })
+      setStatus('disconnected')
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
+
   if (status === 'loading') return null
-  if (status === 'connected') return <p className="strava-connected">Strava connected</p>
 
   return (
     <div className="strava-card">
-      <p className="muted">Link Strava and your training will appear here.</p>
-      {status === 'disconnected' && (
-        <button type="button" className="strava-connect" onClick={connect}>
-          <img src={connectButton} alt="Connect with Strava" width={237} height={48} />
-        </button>
+      {status === 'connected' ? (
+        <div className="strava-bar">
+          <p className="strava-connected">Strava connected</p>
+          <p className="muted">Last synced: {formatLastSynced(lastSynced)}</p>
+          <button type="button" onClick={syncNow} disabled={syncing}>
+            {syncing ? 'Syncing…' : 'Sync now'}
+          </button>
+          <button type="button" className="link-button" onClick={disconnect}>
+            Disconnect Strava
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="muted">Link Strava and your training will appear here.</p>
+          {status === 'disconnected' && (
+            <button type="button" className="strava-connect" onClick={connect}>
+              <img src={connectButton} alt="Connect with Strava" width={237} height={48} />
+            </button>
+          )}
+        </>
       )}
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
+      )}
+      {activities !== null && activities.length === 0 && <p className="muted">No activities in this campaign yet.</p>}
+      {activities !== null && activities.length > 0 && (
+        <table className="activities">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Name</th>
+              <th>Sport</th>
+              <th className="num">Distance</th>
+              <th className="num">Moving time</th>
+              <th className="num">Elevation</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activities.map((a) => (
+              <tr key={a.id}>
+                <td>{formatActivityDate(a.startDateLocal)}</td>
+                <td>{a.name}</td>
+                <td>{a.sportType}</td>
+                <td className="num">{number.format(a.distanceM / 1000)} km</td>
+                <td className="num">{formatDuration(a.movingTimeS)}</td>
+                <td className="num">{number.format(a.totalElevationGainM)} m</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
   )
