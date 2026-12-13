@@ -342,3 +342,72 @@ button:disabled {
   font-size: 1.5rem;
   color: var(--color-gold);
 }
+
+.strava-card {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.strava-card > p {
+  margin: 0;
+}
+
+.strava-connect {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  line-height: 0;
+}
+
+.strava-connected {
+  margin: 0;
+  color: var(--color-gold);
+}
+
+.strava-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.strava-bar > p {
+  margin: 0;
+}
+
+.strava-bar .link-button {
+  margin-left: auto;
+  padding: 0.3rem 0.75rem;
+  border-color: var(--color-border);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}
+
+.activities {
+  justify-self: stretch;
+  border-collapse: collapse;
+}
+
+.activities th,
+.activities td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.activities th {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.activities .num {
+  text-align: right;
+  white-space: nowrap;
+}

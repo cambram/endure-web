@@ -16,6 +16,7 @@ export type CampaignDto = {
   currentWeek: number | null
   totalWeeks: number
   daysUntilRace: number
+  lastSyncedAtUtc: string | null
   createdAtUtc: string
 }
 
