@@ -8,7 +8,10 @@
   --color-arcane: #a78bfa;
   --color-arcane-glow: rgb(139 92 246 / 0.45);
   --color-gold: #e9d5a1;
+  --color-gold-glow: rgb(233 213 161 / 0.6);
   --color-error: #f87171;
+  --color-error-glow: rgb(248 113 113 / 0.5);
+  --color-recovery: #5eead4;
 
   --font-display: 'Cinzel', serif;
   --font-body: 'Alegreya Sans', system-ui, sans-serif;
@@ -410,4 +413,159 @@ button:disabled {
 .activities .num {
   text-align: right;
   white-space: nowrap;
+}
+
+.activities td {
+  vertical-align: middle;
+}
+
+.activities td:first-child {
+  white-space: nowrap;
+}
+
+.xp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.xp-chip,
+.recovery-badge {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--color-arcane);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--color-arcane);
+}
+
+.recovery-badge {
+  border-color: var(--color-recovery);
+  color: var(--color-recovery);
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.roll {
+  font-family: var(--font-display);
+}
+
+.roll small {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.crit-hit {
+  color: var(--color-gold);
+  text-shadow: 0 0 8px var(--color-gold-glow);
+}
+
+.crit-fail {
+  color: var(--color-error);
+  text-shadow: 0 0 8px var(--color-error-glow);
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stat-card {
+  padding: 1.5rem 1rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface-raised);
+}
+
+.stat-card p {
+  margin: 0;
+}
+
+.stat-card-bonus {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 14px var(--color-arcane-glow);
+}
+
+.stat-level {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 1rem;
+  transform: rotate(45deg);
+  border: 2px solid var(--color-arcane);
+  background: var(--color-bg);
+  box-shadow: 0 0 10px var(--color-arcane-glow);
+}
+
+.stat-card-bonus .stat-level {
+  border-color: var(--color-gold);
+}
+
+.stat-level span {
+  transform: rotate(-45deg);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-gold);
+}
+
+.stat-abbr {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: 0.2em;
+  color: var(--color-gold);
+}
+
+.stat-name {
+  font-size: 0.9rem;
+}
+
+.stat-bonus {
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.stat-progress {
+  width: 100%;
+  height: 0.5rem;
+  margin-top: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg);
+  overflow: hidden;
+  appearance: none;
+}
+
+.stat-progress::-webkit-progress-bar {
+  background: var(--color-bg);
+}
+
+.stat-progress::-webkit-progress-value {
+  background: var(--color-arcane);
+  box-shadow: 0 0 8px var(--color-arcane-glow);
+}
+
+.stat-progress::-moz-progress-bar {
+  background: var(--color-arcane);
+}
+
+.stat-xp {
+  font-size: 0.85rem;
+}
+
+.stat-total {
+  font-size: 0.8rem;
 }

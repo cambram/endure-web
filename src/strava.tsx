@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api } from './api.ts'
+import type { Stat } from './campaign.ts'
 import connectButton from './btn_strava_connect_with_orange.svg'
 
 type UserDto = { id: string; email: string; timezone: string; stravaConnected: boolean; createdAtUtc: string }
@@ -19,6 +20,39 @@ type ActivityDto = {
   movingTimeS: number
   totalElevationGainM: number
   startDateLocal: string
+  isRecovery: boolean
+  d20Roll: number | null
+  awards: { stat: Stat; xp: number }[]
+}
+
+const criticalRolls: Partial<Record<number, { label: string; className: string }>> = {
+  20: { label: 'Critical hit', className: 'roll crit-hit' },
+  1: { label: 'Critical fail', className: 'roll crit-fail' },
+}
+
+function ActivityXp({ activity }: { activity: ActivityDto }) {
+  if (activity.isRecovery) return <span className="recovery-badge">Recovery</span>
+  if (activity.awards.length === 0) return <span className="muted">No XP</span>
+  return (
+    <span className="xp-chips">
+      {activity.awards.map((award) => (
+        <span key={award.stat} className="xp-chip">
+          +{award.xp} {award.stat.toUpperCase()}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function D20Roll({ roll }: { roll: number | null }) {
+  if (roll === null) return <span className="muted">–</span>
+  const critical = criticalRolls[roll]
+  if (critical === undefined) return <span className="roll">{roll}</span>
+  return (
+    <span className={critical.className} title={critical.label}>
+      {roll} <small>{critical.label}</small>
+    </span>
+  )
 }
 
 type SyncDto = { skipped: boolean; activityCount: number; lastSyncedAtUtc: string | null }
@@ -43,7 +77,15 @@ function formatLastSynced(utcIso: string | null) {
   return new Date(utcIso.endsWith('Z') ? utcIso : `${utcIso}Z`).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-export function StravaCard({ campaignId, lastSyncedAtUtc }: { campaignId: number; lastSyncedAtUtc: string | null }) {
+export function StravaCard({
+  campaignId,
+  lastSyncedAtUtc,
+  onSynced,
+}: {
+  campaignId: number
+  lastSyncedAtUtc: string | null
+  onSynced: () => void
+}) {
   const [status, setStatus] = useState<StravaStatus>('loading')
   const [error, setError] = useState<string | null>(null)
   const [activities, setActivities] = useState<ActivityDto[] | null>(null)
@@ -78,6 +120,7 @@ export function StravaCard({ campaignId, lastSyncedAtUtc }: { campaignId: number
       const result = await api<SyncDto>('/api/strava/sync', { method: 'POST' })
       setLastSynced(result.lastSyncedAtUtc)
       setActivities(await api<ActivityDto[]>(`/api/campaigns/${campaignId}/activities`))
+      onSynced()
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -136,6 +179,8 @@ export function StravaCard({ campaignId, lastSyncedAtUtc }: { campaignId: number
               <th className="num">Distance</th>
               <th className="num">Moving time</th>
               <th className="num">Elevation</th>
+              <th>XP</th>
+              <th className="num">d20</th>
             </tr>
           </thead>
           <tbody>
@@ -147,6 +192,12 @@ export function StravaCard({ campaignId, lastSyncedAtUtc }: { campaignId: number
                 <td className="num">{number.format(a.distanceM / 1000)} km</td>
                 <td className="num">{formatDuration(a.movingTimeS)}</td>
                 <td className="num">{number.format(a.totalElevationGainM)} m</td>
+                <td>
+                  <ActivityXp activity={a} />
+                </td>
+                <td className="num">
+                  <D20Roll roll={a.d20Roll} />
+                </td>
               </tr>
             ))}
           </tbody>

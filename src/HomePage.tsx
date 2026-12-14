@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
-import { characterClasses, type CampaignDto } from './campaign.ts'
+import { characterClasses, statNames, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
 import { StravaCard } from './strava.tsx'
 
 type ActiveCampaign =
@@ -55,8 +55,54 @@ export function HomePage() {
   }
 }
 
+function CharacterSheet({ campaignId, bonusStat }: { campaignId: number; bonusStat: Stat }) {
+  const [character, setCharacter] = useState<CharacterDto | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    api<CharacterDto>(`/api/campaigns/${campaignId}/character`).then(setCharacter, (e) =>
+      setError(e instanceof Error ? e.message : 'Something went wrong.'),
+    )
+  }, [campaignId])
+
+  if (error !== null) {
+    return (
+      <p className="form-error" role="alert">
+        {error}
+      </p>
+    )
+  }
+  if (character === null) return <p className="muted">Reading your character sheet…</p>
+
+  return (
+    <ul className="stat-cards">
+      {character.stats.map((s) => (
+        <li key={s.stat} className={s.stat === bonusStat ? 'stat-card stat-card-bonus' : 'stat-card'}>
+          <div className="stat-level" title={`Level ${s.level}`}>
+            <span>{s.level}</span>
+          </div>
+          <h3 className="stat-abbr">{s.stat.toUpperCase()}</h3>
+          <p className="muted stat-name">{statNames[s.stat]}</p>
+          <progress
+            className="stat-progress"
+            max={s.xpForNextLevel}
+            value={s.xpIntoLevel}
+            aria-label={`${statNames[s.stat]} progress to level ${s.level + 1}`}
+          />
+          <p className="stat-xp">
+            {number.format(s.xpIntoLevel)} / {number.format(s.xpForNextLevel)} XP
+          </p>
+          <p className="muted stat-total">{number.format(s.totalXp)} XP total</p>
+          {s.stat === bonusStat && <p className="stat-bonus">Class bonus</p>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
   const characterClass = characterClasses[campaign.class]
+  const [syncCount, setSyncCount] = useState(0)
 
   return (
     <div className="dashboard">
@@ -104,8 +150,17 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
       </section>
 
       <section className="panel dashboard-wide">
+        <h2 className="divider-heading">Character Sheet</h2>
+        <CharacterSheet key={syncCount} campaignId={campaign.id} bonusStat={characterClass.bonusStat} />
+      </section>
+
+      <section className="panel dashboard-wide">
         <h2 className="divider-heading">Activities</h2>
-        <StravaCard campaignId={campaign.id} lastSyncedAtUtc={campaign.lastSyncedAtUtc} />
+        <StravaCard
+          campaignId={campaign.id}
+          lastSyncedAtUtc={campaign.lastSyncedAtUtc}
+          onSynced={() => setSyncCount((count) => count + 1)}
+        />
       </section>
     </div>
   )
