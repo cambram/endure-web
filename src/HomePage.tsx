@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
 import { characterClasses, statNames, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
 import { StravaCard } from './strava.tsx'
@@ -126,6 +126,7 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
             ? `Campaign begins ${formatDate(campaign.startDate)}`
             : `Week ${campaign.currentWeek} of ${campaign.totalWeeks}`}
         </p>
+        {campaign.currentWeek !== null && <Link to={`/campaign/${campaign.id}/weeks`}>View campaign weeks</Link>}
       </section>
 
       <section className="panel">
