@@ -117,6 +117,7 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
           HP {number.format(campaign.bossHp)}, Height {number.format(campaign.bossHeight)}
         </p>
         <p className="muted">Race day: {formatDate(campaign.endDate)}</p>
+        <Link to={`/campaign/${campaign.id}/boss`}>Scout the boss</Link>
       </section>
 
       <section className="panel countdown">
