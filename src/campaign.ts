@@ -15,6 +15,7 @@ export type CampaignDto = {
   endDate: string
   currentWeek: number | null
   totalWeeks: number
+  taperStartWeek: number
   daysUntilRace: number
   lastSyncedAtUtc: string | null
   createdAtUtc: string
@@ -45,7 +46,10 @@ export type CampaignWeekDto = {
   wisXp: number
   loadRatio: number | null
   corruptionGained: number
+  taper: TaperWeekDto | null
 }
+
+export type TaperWeekDto = { maxLoadRatio: number; limitSeconds: number; minRestDays: number; kept: boolean }
 
 export type CharacterStatDto = { stat: Stat; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
 

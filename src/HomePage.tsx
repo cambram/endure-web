@@ -121,6 +121,9 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
       </section>
 
       <section className="panel countdown">
+        {campaign.currentWeek !== null && campaign.currentWeek >= campaign.taperStartWeek && (
+          <p className="countdown-taper">Preparing for battle</p>
+        )}
         <p className="countdown-days">
           {campaign.daysUntilRace === 0 ? 'Race day' : plural(campaign.daysUntilRace, 'day')}
         </p>
