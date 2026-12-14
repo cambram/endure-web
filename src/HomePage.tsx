@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
-import { characterClasses, statNames, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
+import { characterClasses, statNames, type BossDto, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
+import { ReadinessBar } from './BossPage.tsx'
 import { CorruptionCard, RecoveryPanel } from './recovery.tsx'
 import { StravaCard } from './strava.tsx'
 
@@ -52,6 +53,9 @@ export function HomePage() {
         </section>
       )
     case 'found':
+      if (active.campaign.isFinished) {
+        return <FinishedDashboard campaign={active.campaign} />
+      }
       return <CampaignDashboard campaign={active.campaign} />
   }
 }
@@ -98,6 +102,78 @@ function CharacterSheet({ campaignId, bonusStat }: { campaignId: number; bonusSt
         </li>
       ))}
     </ul>
+  )
+}
+
+function FinalReadiness({ campaignId }: { campaignId: number }) {
+  const [boss, setBoss] = useState<BossDto | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    api<BossDto>(`/api/campaigns/${campaignId}/boss`).then(setBoss, (e) =>
+      setError(e instanceof Error ? e.message : 'Something went wrong.'),
+    )
+  }, [campaignId])
+
+  if (error !== null) {
+    return (
+      <p className="form-error" role="alert">
+        {error}
+      </p>
+    )
+  }
+  if (boss === null) return <p className="muted">Tallying your readiness…</p>
+
+  return (
+    <>
+      <p className="readiness-score" aria-label="Final readiness score">
+        {boss.score}
+        <span className="muted"> / 100</span>
+      </p>
+      <p className="muted">Final readiness{boss.buff > 0 && ` (includes +${boss.buff} battle-ready buff)`}</p>
+      <ul className="readiness-parts">
+        <ReadinessBar label="Distance" value={boss.distance} detail={`Target ${number.format(boss.longRunTargetKm)} km.`} />
+        <ReadinessBar label="Climb" value={boss.climb} detail={`Target ${number.format(boss.climbTargetM)} m.`} />
+        <ReadinessBar label="Consistency" value={boss.consistency} detail="Qualifying weeks among the last 4 completed weeks." />
+      </ul>
+    </>
+  )
+}
+
+function FinishedDashboard({ campaign }: { campaign: CampaignDto }) {
+  const characterClass = characterClasses[campaign.class]
+
+  return (
+    <div className="dashboard">
+      <section className="panel boss-card">
+        <p className="eyebrow">Campaign finished</p>
+        <div className="diamond" aria-hidden="true" />
+        <h1 className="boss-name">{campaign.raceName}</h1>
+        <p className="boss-stats">
+          HP {number.format(campaign.bossHp)}, Height {number.format(campaign.bossHeight)}
+        </p>
+        <p className="muted">Race day was {formatDate(campaign.endDate)}</p>
+        <Link to={`/campaign/${campaign.id}/boss`}>Review the boss</Link>
+        {' · '}
+        <Link to={`/campaign/${campaign.id}/weeks`}>View campaign weeks</Link>
+      </section>
+
+      <section className="panel">
+        <h2 className="divider-heading">Final Readiness</h2>
+        <FinalReadiness campaignId={campaign.id} />
+      </section>
+
+      <section className="panel">
+        <h2 className="divider-heading">Next Quest</h2>
+        <p className="muted">The final boss has been faced. Ready for the next race?</p>
+        <Link to="/campaign/new">Start a new campaign</Link>
+      </section>
+
+      <section className="panel dashboard-wide">
+        <h2 className="divider-heading">Final Character Sheet</h2>
+        <CharacterSheet campaignId={campaign.id} bonusStat={characterClass.bonusStat} />
+      </section>
+    </div>
   )
 }
 

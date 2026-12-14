@@ -9,7 +9,7 @@ function formatDay(isoDate: string) {
   return new Date(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-function ReadinessBar({ label, value, detail }: { label: string; value: number; detail: string }) {
+export function ReadinessBar({ label, value, detail }: { label: string; value: number; detail: string }) {
   return (
     <li className="readiness-part">
       <div className="readiness-part-head">

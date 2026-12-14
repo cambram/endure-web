@@ -13,6 +13,7 @@ export type CampaignDto = {
   climbTargetM: number
   startDate: string
   endDate: string
+  isFinished: boolean
   currentWeek: number | null
   totalWeeks: number
   taperStartWeek: number
