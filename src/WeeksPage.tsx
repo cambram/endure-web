@@ -60,6 +60,14 @@ function WeekCard({ week }: { week: CampaignWeekDto }) {
           <dd>{week.streak}</dd>
         </div>
         <div>
+          <dt className="muted">Load ratio</dt>
+          <dd>{week.loadRatio === null ? '–' : week.loadRatio.toFixed(2)}</dd>
+        </div>
+        <div>
+          <dt className="muted">Corruption gained</dt>
+          <dd className={week.corruptionGained > 0 ? 'corruption-gained' : undefined}>+{week.corruptionGained}</dd>
+        </div>
+        <div>
           <dt className="muted">CON earned</dt>
           <dd>+{week.conXp} XP</dd>
         </div>
