@@ -155,7 +155,8 @@ button:disabled {
   color: var(--color-text-muted);
 }
 
-.auth-form input {
+.auth-form input,
+.auth-form select {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: 4px;
@@ -164,7 +165,8 @@ button:disabled {
   font: inherit;
 }
 
-.auth-form input:focus {
+.auth-form input:focus,
+.auth-form select:focus {
   outline: none;
   border-color: var(--color-arcane);
   box-shadow: 0 0 8px var(--color-arcane-glow);
@@ -380,7 +382,9 @@ button:disabled {
   margin: 0;
 }
 
-.strava-bar .link-button {
+.strava-bar .link-button,
+.activities .link-button,
+.recovery-logs .link-button {
   margin-left: auto;
   padding: 0.3rem 0.75rem;
   border-color: var(--color-border);
@@ -637,4 +641,129 @@ button:disabled {
 
 .week-qualifies {
   color: var(--color-gold);
+}
+
+.corruption {
+  --corruption-color: var(--color-recovery);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.corruption-rising {
+  --corruption-color: var(--color-gold);
+}
+
+.corruption-high,
+.corruption-corrupted {
+  --corruption-color: var(--color-error);
+}
+
+.corruption-value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  color: var(--corruption-color);
+}
+
+.corruption-meter {
+  width: 100%;
+  height: 1rem;
+  border: 1px solid var(--corruption-color);
+  border-radius: 999px;
+  background: var(--color-bg);
+  overflow: hidden;
+  appearance: none;
+}
+
+.corruption-meter::-webkit-meter-bar {
+  background: var(--color-bg);
+  border: 0;
+}
+
+.corruption-meter::-webkit-meter-optimum-value,
+.corruption-meter::-webkit-meter-suboptimum-value,
+.corruption-meter::-webkit-meter-even-less-good-value {
+  background: var(--corruption-color);
+}
+
+.corruption-meter::-moz-meter-bar {
+  background: var(--corruption-color);
+}
+
+.corruption-corrupted .corruption-meter {
+  box-shadow: 0 0 14px var(--color-error-glow);
+}
+
+.corruption-warning {
+  margin: 0;
+  font-family: var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--corruption-color);
+}
+
+.corruption-corrupted .corruption-warning {
+  text-shadow: 0 0 8px var(--color-error-glow);
+}
+
+.corruption p.muted {
+  margin: 0;
+}
+
+.corruption-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.corruption-day {
+  flex: 1;
+  background: var(--color-arcane);
+  opacity: 0.7;
+}
+
+.corruption-day-full {
+  background: var(--color-error);
+  opacity: 1;
+}
+
+.corruption-gained {
+  color: var(--color-error);
+}
+
+.recovery-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-text-muted);
+}
+
+.recovery-form {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.recovery-logs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recovery-logs li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.recovery-logs .link-button {
+  margin-left: auto;
 }

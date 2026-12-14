@@ -12,6 +12,8 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong.'
 }
 
+type RecoveryResultDto = { activityId: number; recoveryOverride: boolean | null; isRecovery: boolean }
+
 type ActivityDto = {
   id: number
   name: string
@@ -21,6 +23,7 @@ type ActivityDto = {
   totalElevationGainM: number
   startDateLocal: string
   isRecovery: boolean
+  recoveryOverride: boolean | null
   d20Roll: number | null
   d20DroppedRoll: number | null
   awards: { stat: Stat; xp: number }[]
@@ -97,10 +100,12 @@ export function StravaCard({
   campaignId,
   lastSyncedAtUtc,
   onSynced,
+  onRecoveryChanged,
 }: {
   campaignId: number
   lastSyncedAtUtc: string | null
   onSynced: () => void
+  onRecoveryChanged: () => void
 }) {
   const [status, setStatus] = useState<StravaStatus>('loading')
   const [error, setError] = useState<string | null>(null)
@@ -118,6 +123,23 @@ export function StravaCard({
     )
     api<ActivityDto[]>(`/api/campaigns/${campaignId}/activities`).then(setActivities, (e) => setError(errorMessage(e)))
   }, [campaignId])
+
+  async function setRecovery(activityId: number, isRecovery: boolean | null) {
+    setError(null)
+    try {
+      const result = await api<RecoveryResultDto>(`/api/activities/${activityId}/recovery`, { method: 'PUT', body: { isRecovery } })
+      setActivities((current) =>
+        current === null
+          ? current
+          : current.map((a) =>
+              a.id === activityId ? { ...a, isRecovery: result.isRecovery, recoveryOverride: result.recoveryOverride } : a,
+            ),
+      )
+      onRecoveryChanged()
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
 
   async function connect() {
     setError(null)
@@ -196,6 +218,7 @@ export function StravaCard({
               <th className="num">Moving time</th>
               <th className="num">Elevation</th>
               <th>XP</th>
+              <th>Recovery</th>
               <th className="num">d20</th>
             </tr>
           </thead>
@@ -210,6 +233,17 @@ export function StravaCard({
                 <td className="num">{number.format(a.totalElevationGainM)} m</td>
                 <td>
                   <ActivityXp activity={a} />
+                </td>
+                <td>
+                  <label className="recovery-toggle">
+                    <input type="checkbox" checked={a.isRecovery} onChange={(e) => setRecovery(a.id, e.target.checked)} />
+                    Recovery
+                  </label>
+                  {a.recoveryOverride !== null && (
+                    <button type="button" className="link-button" onClick={() => setRecovery(a.id, null)}>
+                      Use title
+                    </button>
+                  )}
                 </td>
                 <td className="num">
                   <D20Roll roll={a.d20Roll} droppedRoll={a.d20DroppedRoll} />

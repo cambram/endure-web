@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
 import { characterClasses, statNames, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
+import { CorruptionCard, RecoveryPanel } from './recovery.tsx'
 import { StravaCard } from './strava.tsx'
 
 type ActiveCampaign =
@@ -103,6 +104,8 @@ function CharacterSheet({ campaignId, bonusStat }: { campaignId: number; bonusSt
 function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
   const characterClass = characterClasses[campaign.class]
   const [syncCount, setSyncCount] = useState(0)
+  const [recoveryCount, setRecoveryCount] = useState(0)
+  const onRecoveryChanged = () => setRecoveryCount((count) => count + 1)
 
   return (
     <div className="dashboard">
@@ -151,8 +154,18 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
       </section>
 
       <section className="panel dashboard-wide">
+        <h2 className="divider-heading">Corruption</h2>
+        <CorruptionCard key={`${syncCount}-${recoveryCount}`} campaignId={campaign.id} />
+      </section>
+
+      <section className="panel dashboard-wide">
         <h2 className="divider-heading">Character Sheet</h2>
         <CharacterSheet key={syncCount} campaignId={campaign.id} bonusStat={characterClass.bonusStat} />
+      </section>
+
+      <section className="panel dashboard-wide">
+        <h2 className="divider-heading">Log Recovery</h2>
+        <RecoveryPanel onChanged={onRecoveryChanged} />
       </section>
 
       <section className="panel dashboard-wide">
@@ -161,6 +174,7 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
           campaignId={campaign.id}
           lastSyncedAtUtc={campaign.lastSyncedAtUtc}
           onSynced={() => setSyncCount((count) => count + 1)}
+          onRecoveryChanged={onRecoveryChanged}
         />
       </section>
     </div>

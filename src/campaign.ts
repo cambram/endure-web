@@ -43,6 +43,8 @@ export type CampaignWeekDto = {
   streak: number
   conXp: number
   wisXp: number
+  loadRatio: number | null
+  corruptionGained: number
 }
 
 export type CharacterStatDto = { stat: Stat; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
@@ -54,3 +56,18 @@ export const characterClasses: Record<CharacterClass, { name: string; suitedTo: 
   UltraNomad: { name: 'Ultra Nomad', suitedTo: 'Long, flatter races', bonus: '+10% END XP', bonusStat: 'End' },
   IronWarden: { name: 'Iron Warden', suitedTo: 'Strength focus, injury-prone athletes', bonus: '+10% STR XP', bonusStat: 'Str' },
 }
+
+export type CorruptionDayDto = { date: string; meter: number; isRestDay: boolean; isRecoveryDay: boolean }
+
+export type CorruptionDto = { meter: number; isCorrupted: boolean; days: CorruptionDayDto[] }
+
+export type RecoveryKind = 'Sauna' | 'IceBath' | 'ColdPlunge' | 'Other'
+
+export const recoveryKindNames: Record<RecoveryKind, string> = {
+  Sauna: 'Sauna',
+  IceBath: 'Ice bath',
+  ColdPlunge: 'Cold plunge',
+  Other: 'Other',
+}
+
+export type RecoveryLogDto = { id: number; recoveryDate: string; kind: RecoveryKind }
