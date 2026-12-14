@@ -22,6 +22,7 @@ type ActivityDto = {
   startDateLocal: string
   isRecovery: boolean
   d20Roll: number | null
+  d20DroppedRoll: number | null
   awards: { stat: Stat; xp: number }[]
 }
 
@@ -44,13 +45,28 @@ function ActivityXp({ activity }: { activity: ActivityDto }) {
   )
 }
 
-function D20Roll({ roll }: { roll: number | null }) {
-  if (roll === null) return <span className="muted">–</span>
+function KeptDie({ roll }: { roll: number }) {
   const critical = criticalRolls[roll]
   if (critical === undefined) return <span className="roll">{roll}</span>
   return (
     <span className={critical.className} title={critical.label}>
       {roll} <small>{critical.label}</small>
+    </span>
+  )
+}
+
+function D20Roll({ roll, droppedRoll }: { roll: number | null; droppedRoll: number | null }) {
+  if (roll === null) return <span className="muted">–</span>
+  if (droppedRoll === null) return <KeptDie roll={roll} />
+  return (
+    <span className="advantage" title={`Rolled with advantage: ${roll} and ${droppedRoll}, the higher die is kept`}>
+      <span className="dice">
+        <span className="roll dropped-die" aria-label={`dropped ${droppedRoll}`}>
+          {droppedRoll}
+        </span>
+        <KeptDie roll={roll} />
+      </span>
+      <small>Advantage</small>
     </span>
   )
 }
@@ -196,7 +212,7 @@ export function StravaCard({
                   <ActivityXp activity={a} />
                 </td>
                 <td className="num">
-                  <D20Roll roll={a.d20Roll} />
+                  <D20Roll roll={a.d20Roll} droppedRoll={a.d20DroppedRoll} />
                 </td>
               </tr>
             ))}

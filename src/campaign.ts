@@ -30,6 +30,21 @@ export const statNames: Record<Stat, string> = {
   Wis: 'Wisdom',
 }
 
+export type CampaignWeekDto = {
+  number: number
+  startDate: string
+  endDate: string
+  isComplete: boolean
+  sessions: number
+  sessionsToQualify: number
+  trainingLoadSeconds: number
+  restDays: string[]
+  qualifies: boolean
+  streak: number
+  conXp: number
+  wisXp: number
+}
+
 export type CharacterStatDto = { stat: Stat; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
 
 export type CharacterDto = { stats: CharacterStatDto[] }

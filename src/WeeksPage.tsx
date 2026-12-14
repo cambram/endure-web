@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { api } from './api.ts'
+import type { CampaignWeekDto } from './campaign.ts'
+
+function formatDay(isoDate: string) {
+  return new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
+function formatLoad(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  return `${hours}h ${String(minutes).padStart(2, '0')}m`
+}
+
+function AdvantageHint({ week }: { week: CampaignWeekDto }) {
+  if (week.qualifies) return <p className="week-qualifies">Next week's rolls will have advantage.</p>
+  const missing = week.sessionsToQualify - week.sessions
+  return (
+    <p className="muted">
+      {missing} more {missing === 1 ? 'session' : 'sessions'} this week to roll with advantage next week.
+    </p>
+  )
+}
+
+function WeekCard({ week }: { week: CampaignWeekDto }) {
+  return (
+    <li className={week.isComplete ? 'week-card' : 'week-card week-card-current'}>
+      <h3>
+        Week {week.number} {!week.isComplete && <span className="muted">(current)</span>}
+      </h3>
+      <p className="muted">
+        {formatDay(week.startDate)} – {formatDay(week.endDate)}
+      </p>
+      {week.isComplete ? (
+        week.qualifies && <p className="week-qualifies">Qualifying week: the next week's rolls have advantage.</p>
+      ) : (
+        <>
+          <p>
+            {week.sessions} of {week.sessionsToQualify} sessions
+          </p>
+          <AdvantageHint week={week} />
+        </>
+      )}
+      <dl className="week-stats">
+        <div>
+          <dt className="muted">Sessions</dt>
+          <dd>{week.sessions}</dd>
+        </div>
+        <div>
+          <dt className="muted">Training load</dt>
+          <dd>{formatLoad(week.trainingLoadSeconds)}</dd>
+        </div>
+        <div>
+          <dt className="muted">Rest days</dt>
+          <dd title={week.restDays.map(formatDay).join(', ')}>{week.restDays.length}</dd>
+        </div>
+        <div>
+          <dt className="muted">Streak</dt>
+          <dd>{week.streak}</dd>
+        </div>
+        <div>
+          <dt className="muted">CON earned</dt>
+          <dd>+{week.conXp} XP</dd>
+        </div>
+        <div>
+          <dt className="muted">WIS earned</dt>
+          <dd>+{week.wisXp} XP</dd>
+        </div>
+      </dl>
+    </li>
+  )
+}
+
+export function WeeksPage() {
+  const { id } = useParams()
+  const [weeks, setWeeks] = useState<CampaignWeekDto[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    api<CampaignWeekDto[]>(`/api/campaigns/${id}/weeks`).then(setWeeks, (e) =>
+      setError(e instanceof Error ? e.message : 'Something went wrong.'),
+    )
+  }, [id])
+
+  return (
+    <section className="panel">
+      <h1 className="divider-heading">Campaign Weeks</h1>
+      <p>
+        <Link to="/">Back to the dashboard</Link>
+      </p>
+      {error !== null && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {weeks === null && error === null && <p className="muted">Reading the campaign log…</p>}
+      {weeks !== null && weeks.length === 0 && <p className="muted">The campaign has not begun yet.</p>}
+      {weeks !== null && weeks.length > 0 && (
+        <ul className="week-cards">
+          {weeks.toReversed().map((week) => (
+            <WeekCard key={week.number} week={week} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
