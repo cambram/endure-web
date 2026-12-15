@@ -41,6 +41,7 @@ The mood board is `../docs/ui-inspiration/`. Dark, near-black surfaces with an a
 
 ## Git
 
-- Never commit to `main`. Work on one branch per milestone, named after its file, for example `m1-accounts-and-campaign`. Use the same branch name in `../endure-api`.
+- Never commit directly to `main`. Work on one branch per milestone, named after its file, for example `m1-accounts-and-campaign`. Use the same branch name in `../endure-api`.
 - Commit each batch once its check passes. Each commit must build.
-- Never push, force-push, rebase shared history or merge into `main`. The user pushes and merges.
+- Never push or merge into `main`. The user pushes and merges. One exception: the orchestrator of a `../docs/prompts/run-multiple-milestones.md` run pushes each finished milestone branch, merges it into `main` and pushes `main`. Its batch agents never push or merge.
+- Never force-push or rebase shared history.
