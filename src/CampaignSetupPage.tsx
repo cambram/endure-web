@@ -9,21 +9,21 @@ function today() {
 
 export function CampaignSetupPage() {
   const navigate = useNavigate()
-  const [distanceKm, setDistanceKm] = useState('')
-  const [elevationGainM, setElevationGainM] = useState('')
+  const [demandValues, setDemandValues] = useState<Record<string, string>>({})
   const [pickedClass, setPickedClass] = useState<string | null>(null)
   const [suggestion, setSuggestion] = useState<{ path: string; class: string | null } | null>(null)
   const { packs, error: packsError } = useContentPacks()
-  // ASSUMPTION(M7-9): the setup page uses the first pack, because the API has only the trail running pack until the M8 pack picker. Review: confirm no second pack ships before the picker.
   const pack = packs?.[0]
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  const distance = parseFloat(distanceKm)
-  const elevation = parseFloat(elevationGainM)
+  const demands = pack?.demands ?? []
+  const demandNumbers = demands.map((demand) => parseFloat(demandValues[demand.key] ?? ''))
   const suggestionPath =
-    pack !== undefined && distance > 0 && elevation >= 0
-      ? `/api/content-packs/${pack.id}/suggested-class?DistanceKm=${distance}&ElevationGainM=${elevation}`
+    pack !== undefined && demands.length > 0 && demandNumbers.every((value) => !Number.isNaN(value))
+      ? `/api/content-packs/${pack.id}/suggested-class?${demands
+          .map((demand, index) => `${demand.key}=${demandNumbers[index]}`)
+          .join('&')}`
       : null
   const suggestedClass = suggestion?.path === suggestionPath ? suggestion.class : null
 
@@ -51,8 +51,8 @@ export function CampaignSetupPage() {
         method: 'POST',
         body: {
           raceName: String(form.get('raceName')),
-          raceDistanceKm: Number(distanceKm),
-          raceElevationGainM: Number(elevationGainM),
+          raceDistanceKm: demandNumbers[0],
+          raceElevationGainM: demandNumbers[1],
           class: selectedClass,
           startDate: String(form.get('startDate')),
           endDate: String(form.get('endDate')),
@@ -75,31 +75,21 @@ export function CampaignSetupPage() {
           <input name="raceName" maxLength={200} required />
         </label>
         <div className="form-row">
-          <label>
-            Distance (km)
-            <input
-              name="raceDistanceKm"
-              type="number"
-              min="0.01"
-              max="9999.99"
-              step="0.01"
-              value={distanceKm}
-              onChange={(event) => setDistanceKm(event.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Elevation gain (m)
-            <input
-              name="raceElevationGainM"
-              type="number"
-              min="0"
-              step="1"
-              value={elevationGainM}
-              onChange={(event) => setElevationGainM(event.target.value)}
-              required
-            />
-          </label>
+          {demands.map((demand) => (
+            <label key={demand.key}>
+              {demand.label} ({demand.unit})
+              <input
+                name={demand.key}
+                type="number"
+                min={demand.min}
+                max={demand.max}
+                step={10 ** -demand.decimals}
+                value={demandValues[demand.key] ?? ''}
+                onChange={(event) => setDemandValues({ ...demandValues, [demand.key]: event.target.value })}
+                required={demand.isRequired}
+              />
+            </label>
+          ))}
         </div>
         <div className="form-row">
           <label>

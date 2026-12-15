@@ -175,6 +175,8 @@ function FinishedDashboard({ campaign, pack }: { campaign: CampaignDto; pack: Co
         <Link to={`/campaign/${campaign.id}/boss`}>Review the boss</Link>
         {' · '}
         <Link to={`/campaign/${campaign.id}/weeks`}>View campaign weeks</Link>
+        {' · '}
+        <Link to="/campaigns">Past campaigns</Link>
       </section>
 
       <section className="panel">
