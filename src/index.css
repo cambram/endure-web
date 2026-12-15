@@ -879,3 +879,8 @@ button:disabled {
 .xp-chip-capped {
   border-style: dashed;
 }
+
+.pack-icon {
+  vertical-align: middle;
+  color: var(--color-gold);
+}

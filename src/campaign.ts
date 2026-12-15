@@ -106,7 +106,9 @@ export type ContentPackStatDto = { key: string; abbreviation: string; name: stri
 
 export type ContentPackClassDto = { key: string; name: string; suitedTo: string; bonusStat: string; bonus: number }
 
-export type ContentPackDemandDto = { key: string; label: string; unit: string; min: number; max: number; decimals: number; isRequired: boolean; isPrediction: boolean }
+export type ContentPackDemandDto = { key: string; label: string; unit: string; min: number; max: number; decimals: number; isRequired: boolean; default: number | null; requiredWhenKey: string | null; requiredWhenAbove: number; isPrediction: boolean }
+
+export type ContentPackTargetBracketTableDto = { demand: string; appliesTo: string[]; brackets: { overValue: number; targetShare: number }[] }
 
 export type ContentPackDto = {
   id: string
@@ -115,6 +117,7 @@ export type ContentPackDto = {
   stats: ContentPackStatDto[]
   classes: ContentPackClassDto[]
   demands: ContentPackDemandDto[]
+  targetBrackets: ContentPackTargetBracketTableDto[]
 }
 
 export function classBonusText(pack: ContentPackDto, characterClass: ContentPackClassDto) {
