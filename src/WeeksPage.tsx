@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from './api.ts'
-import type { CampaignWeekDto } from './campaign.ts'
+import type { CampaignWeekDto, TaperWeekDto } from './campaign.ts'
 
 function formatDay(isoDate: string) {
   return new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -20,6 +20,23 @@ function AdvantageHint({ week }: { week: CampaignWeekDto }) {
     <p className="muted">
       {missing} more {missing === 1 ? 'session' : 'sessions'} this week to roll with advantage next week.
     </p>
+  )
+}
+
+function TaperStatus({ week, taper }: { week: CampaignWeekDto; taper: TaperWeekDto }) {
+  const loadOk = week.trainingLoadSeconds <= taper.limitSeconds
+  const restOk = week.restDays.length >= taper.minRestDays
+  const verdict = week.isComplete ? (taper.kept ? 'Taper kept: +100 WIS.' : 'Taper not kept.') : taper.kept ? 'On track.' : 'Not on track yet.'
+  return (
+    <div className="week-taper">
+      <p className="week-qualifies">Taper week. {verdict}</p>
+      <p className={loadOk ? undefined : 'form-error'}>
+        Load {formatLoad(week.trainingLoadSeconds)} of the {Math.round(taper.maxLoadRatio * 100)}% limit, {formatLoad(taper.limitSeconds)}
+      </p>
+      <p className={restOk ? undefined : 'form-error'}>
+        Rest days {week.restDays.length} of {taper.minRestDays}
+      </p>
+    </div>
   )
 }
 
@@ -42,6 +59,7 @@ function WeekCard({ week }: { week: CampaignWeekDto }) {
           <AdvantageHint week={week} />
         </>
       )}
+      {week.taper !== null && <TaperStatus week={week} taper={week.taper} />}
       <dl className="week-stats">
         <div>
           <dt className="muted">Sessions</dt>

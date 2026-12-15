@@ -13,8 +13,10 @@ export type CampaignDto = {
   climbTargetM: number
   startDate: string
   endDate: string
+  isFinished: boolean
   currentWeek: number | null
   totalWeeks: number
+  taperStartWeek: number
   daysUntilRace: number
   lastSyncedAtUtc: string | null
   createdAtUtc: string
@@ -45,7 +47,10 @@ export type CampaignWeekDto = {
   wisXp: number
   loadRatio: number | null
   corruptionGained: number
+  taper: TaperWeekDto | null
 }
+
+export type TaperWeekDto = { maxLoadRatio: number; limitSeconds: number; minRestDays: number; kept: boolean }
 
 export type CharacterStatDto = { stat: Stat; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
 
@@ -71,3 +76,22 @@ export const recoveryKindNames: Record<RecoveryKind, string> = {
 }
 
 export type RecoveryLogDto = { id: number; recoveryDate: string; kind: RecoveryKind }
+
+export type BossLongestRunDto = { activityId: number; activityName: string; startDateLocal: string; distanceKm: number }
+
+export type BossClimbDayDto = { date: string; climbM: number; activityId: number; activityName: string; activityClimbM: number }
+
+export type BossDto = {
+  raceName: string
+  hp: number
+  height: number
+  longRunTargetKm: number
+  climbTargetM: number
+  longestRun: BossLongestRunDto | null
+  biggestClimbDay: BossClimbDayDto | null
+  distance: number
+  climb: number
+  consistency: number
+  buff: number
+  score: number
+}
