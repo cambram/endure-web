@@ -1,16 +1,19 @@
 export type CharacterClass = 'MountainGoat' | 'UltraNomad' | 'IronWarden'
 
+export type CampaignTargetDto = { key: string; label: string; unit: string; value: number }
+
 export type CampaignDto = {
   id: number
   raceName: string
   raceDistanceKm: number
   raceElevationGainM: number
   class: CharacterClass
-  suggestedClass: CharacterClass
+  suggestedClass: CharacterClass | null
+  contentPackId: string
+  contentPackName: string
   bossHp: number
   bossHeight: number
-  longRunTargetKm: number
-  climbTargetM: number
+  targets: CampaignTargetDto[]
   startDate: string
   endDate: string
   isFinished: boolean

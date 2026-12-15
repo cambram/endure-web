@@ -222,14 +222,14 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
       <section className="panel">
         <h2 className="divider-heading">Training Targets</h2>
         <dl className="targets">
-          <div>
-            <dt className="muted">Long run</dt>
-            <dd>{number.format(campaign.longRunTargetKm)} km</dd>
-          </div>
-          <div>
-            <dt className="muted">Climb in one day</dt>
-            <dd>{number.format(campaign.climbTargetM)} m</dd>
-          </div>
+          {campaign.targets.map((target) => (
+            <div key={target.key}>
+              <dt className="muted">{target.label}</dt>
+              <dd>
+                {number.format(target.value)} {target.unit}
+              </dd>
+            </div>
+          ))}
         </dl>
       </section>
 
