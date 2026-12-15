@@ -29,8 +29,14 @@ export function CampaignSetupPage() {
   }
   const demandNumbers = demands.map((demand) => parseFloat(demandValues[demand.key] ?? ''))
   const suggestionPath =
-    pack !== undefined && demands.length > 0 && demandNumbers.every((value) => !Number.isNaN(value))
-      ? `/api/content-packs/${pack.id}/suggested-class?${demands.map((demand, index) => `${demand.key}=${demandNumbers[index]}`).join('&')}`
+    pack !== undefined &&
+    demands.length > 0 &&
+    demands.every((demand, index) => !demand.isRequired || !Number.isNaN(demandNumbers[index]))
+      ? `/api/content-packs/${pack.id}/suggested-class?${demands
+          .map((demand, index) => [demand.key, demandNumbers[index]] as const)
+          .filter(([, value]) => !Number.isNaN(value))
+          .map(([key, value]) => `${key}=${value}`)
+          .join('&')}`
       : null
   const suggestedClass = suggestion?.path === suggestionPath ? suggestion.class : null
 
@@ -104,7 +110,7 @@ export function CampaignSetupPage() {
             <div className="form-row">
               {demands.map((demand) => (
                 <label key={demand.key}>
-                  {demand.label} ({demand.unit})
+                  {demand.label} ({demand.unit}){!demand.isRequired && ' (optional)'}
                   <input
                     name={demand.key}
                     type="number"
