@@ -41,7 +41,10 @@ export type CampaignWeekDto = {
   corruptionGained: number
   taper: TaperWeekDto | null
   indicators?: WeekIndicatorDto[]
+  longRunSpikes?: WeekSpikeDto[]
 }
+
+export type WeekSpikeDto = { date: string; measure: 'DistanceKm' | 'MovingMinutes'; ratio: number; corruptionGained: number }
 
 export type WeekIndicatorDto = {
   kind: 'LongSessionShare' | 'BackToBackShare'

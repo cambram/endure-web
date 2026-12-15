@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from './api.ts'
-import type { CampaignWeekDto, TaperWeekDto, WeekIndicatorDto } from './campaign.ts'
+import type { CampaignWeekDto, TaperWeekDto, WeekIndicatorDto, WeekSpikeDto } from './campaign.ts'
 
 function formatDay(isoDate: string) {
   return new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -43,6 +43,13 @@ function TaperStatus({ week, taper }: { week: CampaignWeekDto; taper: TaperWeekD
 function IndicatorLine({ indicator }: { indicator: WeekIndicatorDto }) {
   const label = indicator.kind === 'LongSessionShare' ? 'Long-run share' : 'Back-to-back share'
   const band = `${Math.round(indicator.bandLow * 100)}% to ${Math.round(indicator.bandHigh * 100)}%`
+  if (indicator.share === null && indicator.sessions >= indicator.minSessions) {
+    return (
+      <p className="muted">
+        {label}: no {indicator.measure === 'DistanceKm' ? 'distance' : 'time'} logged this week
+      </p>
+    )
+  }
   if (indicator.share === null) {
     return (
       <p className="muted">
@@ -57,7 +64,19 @@ function IndicatorLine({ indicator }: { indicator: WeekIndicatorDto }) {
   )
 }
 
+function SpikeLine({ spike }: { spike: WeekSpikeDto }) {
+  const measure = spike.measure === 'MovingMinutes' ? 'time' : 'distance'
+  return (
+    <p className="form-error">
+      Long-run spike on {formatDay(spike.date)}: {Math.round(spike.ratio * 100)}% of your longest run in the previous 30 days, by {measure}.{' '}
+      <span className="corruption-gained">+{spike.corruptionGained} corruption</span>
+    </p>
+  )
+}
+
 function WeekCard({ week }: { week: CampaignWeekDto }) {
+  const spikeCorruption = (week.longRunSpikes ?? []).reduce((total, spike) => total + spike.corruptionGained, 0)
+  const corruptionGained = week.corruptionGained + spikeCorruption
   return (
     <li className={week.isComplete ? 'week-card' : 'week-card week-card-current'}>
       <h3>
@@ -79,6 +98,9 @@ function WeekCard({ week }: { week: CampaignWeekDto }) {
       {week.taper !== null && <TaperStatus week={week} taper={week.taper} />}
       {week.indicators?.map((indicator) => (
         <IndicatorLine key={indicator.kind} indicator={indicator} />
+      ))}
+      {week.longRunSpikes?.map((spike) => (
+        <SpikeLine key={spike.date} spike={spike} />
       ))}
       <dl className="week-stats">
         <div>
@@ -103,7 +125,12 @@ function WeekCard({ week }: { week: CampaignWeekDto }) {
         </div>
         <div>
           <dt className="muted">Corruption gained</dt>
-          <dd className={week.corruptionGained > 0 ? 'corruption-gained' : undefined}>+{week.corruptionGained}</dd>
+          <dd
+            className={corruptionGained > 0 ? 'corruption-gained' : undefined}
+            title={`Load ${week.corruptionGained} + long-run spikes ${spikeCorruption}`}
+          >
+            +{corruptionGained}
+          </dd>
         </div>
         <div>
           <dt className="muted">CON earned</dt>

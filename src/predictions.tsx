@@ -62,6 +62,11 @@ export function PredictionPanel({ campaign, pack, onChanged }: { campaign: Campa
       <p>
         Prediction tokens: <strong>{campaign.predictionTokens}</strong>
       </p>
+      {predictions.map((demand) => (
+        <p key={demand.key}>
+          {demand.label}: <strong>{campaign.raceDemands.find((d) => d.key === demand.key)?.value}</strong> {demand.unit}
+        </p>
+      ))}
       <p className="muted">Each change spends one token. XP already awarded keeps its value.</p>
       {predictions.map((demand) => (
         <PredictionForm key={`${demand.key}-${campaign.predictionTokens}`} campaign={campaign} demand={demand} onChanged={onChanged} />
