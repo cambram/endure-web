@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
 import { characterClasses, statNames, type BossDto, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
-import { ReadinessBar } from './BossPage.tsx'
+import { ReadinessParts } from './BossPage.tsx'
 import { CorruptionCard, RecoveryPanel } from './recovery.tsx'
 import { StravaCard } from './strava.tsx'
 
@@ -131,11 +131,7 @@ function FinalReadiness({ campaignId }: { campaignId: number }) {
         <span className="muted"> / 100</span>
       </p>
       <p className="muted">Final readiness{boss.buff > 0 && ` (includes +${boss.buff} battle-ready buff)`}</p>
-      <ul className="readiness-parts">
-        <ReadinessBar label="Distance" value={boss.distance} detail={`Target ${number.format(boss.longRunTargetKm)} km.`} />
-        <ReadinessBar label="Climb" value={boss.climb} detail={`Target ${number.format(boss.climbTargetM)} m.`} />
-        <ReadinessBar label="Consistency" value={boss.consistency} detail="Qualifying weeks among the last 4 completed weeks." />
-      </ul>
+      <ReadinessParts boss={boss} showBest={false} />
     </>
   )
 }

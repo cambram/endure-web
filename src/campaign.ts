@@ -80,21 +80,24 @@ export const recoveryKindNames: Record<RecoveryKind, string> = {
 
 export type RecoveryLogDto = { id: number; recoveryDate: string; kind: RecoveryKind }
 
-export type BossLongestRunDto = { activityId: number; activityName: string; startDateLocal: string; distanceKm: number }
+export type BossDemandDto = { key: string; label: string; unit: string; value: number }
 
-export type BossClimbDayDto = { date: string; climbM: number; activityId: number; activityName: string; activityClimbM: number }
+export type BossBestDto = { date: string; activityId: number; activityName: string; activityValue: number }
+
+export type BossReadinessPartDto = {
+  key: string
+  label: string
+  unit: string
+  value: number
+  best: number
+  target: number
+  bestBy: BossBestDto | null
+}
 
 export type BossDto = {
   raceName: string
-  hp: number
-  height: number
-  longRunTargetKm: number
-  climbTargetM: number
-  longestRun: BossLongestRunDto | null
-  biggestClimbDay: BossClimbDayDto | null
-  distance: number
-  climb: number
-  consistency: number
+  demands: BossDemandDto[]
+  readinessParts: BossReadinessPartDto[]
   buff: number
   score: number
 }
