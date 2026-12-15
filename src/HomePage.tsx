@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
 import { classBonusText, useContentPacks, type BossDto, type CampaignDto, type CharacterDto, type ContentPackDto } from './campaign.ts'
+import { PackIcon } from './PackIcon.tsx'
 import { ReadinessParts } from './BossPage.tsx'
 import { PredictionPanel } from './predictions.tsx'
 import { CorruptionCard, RecoveryPanel } from './recovery.tsx'
@@ -182,7 +183,9 @@ function FinishedDashboard({ campaign, pack }: { campaign: CampaignDto; pack: Co
         <p className="eyebrow">Campaign finished</p>
         <div className="diamond" aria-hidden="true" />
         <h1 className="boss-name">{campaign.raceName}</h1>
-        <p className="muted">{pack.name}</p>
+        <p className="muted">
+          <PackIcon packId={pack.id} /> {pack.name}
+        </p>
         <RaceDemandLines campaign={campaign} />
         <p className="muted">Race day was {formatDate(campaign.endDate)}</p>
         <Link to={`/campaign/${campaign.id}/boss`}>Review the boss</Link>
@@ -231,7 +234,9 @@ function CampaignDashboard({
         <p className="eyebrow">Final boss</p>
         <div className="diamond" aria-hidden="true" />
         <h1 className="boss-name">{campaign.raceName}</h1>
-        <p className="muted">{pack.name}</p>
+        <p className="muted">
+          <PackIcon packId={pack.id} /> {pack.name}
+        </p>
         <RaceDemandLines campaign={campaign} />
         <p className="muted">Race day: {formatDate(campaign.endDate)}</p>
         <Link to={`/campaign/${campaign.id}/boss`}>Scout the boss</Link>

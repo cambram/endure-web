@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { PackIcon } from './PackIcon.tsx'
 import { api } from './api.ts'
-import { classBonusText, useContentPacks, type CampaignDto } from './campaign.ts'
+import { classBonusText, useContentPacks, type CampaignDto, type ContentPackDemandDto } from './campaign.ts'
 
 function today() {
   return new Date().toLocaleDateString('en-CA')
@@ -19,7 +20,20 @@ export function CampaignSetupPage() {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  const demands = pack?.demands ?? []
+  const allDemands = pack?.demands ?? []
+  const valueOf = (key: string) => parseFloat(demandValues[key] ?? String(allDemands.find((d) => d.key === key)?.default ?? ''))
+  const demands = allDemands.filter(
+    (demand) => demand.requiredWhenKey === null || valueOf(demand.requiredWhenKey) > demand.requiredWhenAbove,
+  )
+  const isRequired = (demand: ContentPackDemandDto) => demand.isRequired || demand.requiredWhenKey !== null
+  const stageTargets = (pack?.targetBrackets ?? []).flatMap((table) => {
+    const tableValue = valueOf(table.demand)
+    const bracket = table.brackets.filter((b) => tableValue > b.overValue).at(-1)
+    if (!demands.some((d) => d.requiredWhenKey !== null) || bracket === undefined) return []
+    return table.appliesTo
+      .filter((key) => demands.some((d) => d.key === key && !Number.isNaN(valueOf(key))))
+      .map((key) => ({ demand: demands.find((d) => d.key === key)!, target: valueOf(key) * bracket.targetShare, share: bracket.targetShare }))
+  })
   const hasPrediction = demands.some((demand) => demand.isPrediction)
 
   function pickPack(id: string) {
@@ -27,11 +41,11 @@ export function CampaignSetupPage() {
     setDemandValues({})
     setPickedClass(null)
   }
-  const demandNumbers = demands.map((demand) => parseFloat(demandValues[demand.key] ?? ''))
+  const demandNumbers = demands.map((demand) => valueOf(demand.key))
   const suggestionPath =
     pack !== undefined &&
     demands.length > 0 &&
-    demands.every((demand, index) => !demand.isRequired || !Number.isNaN(demandNumbers[index]))
+    demands.every((demand, index) => !isRequired(demand) || !Number.isNaN(demandNumbers[index]))
       ? `/api/content-packs/${pack.id}/suggested-class?${demands
           .map((demand, index) => [demand.key, demandNumbers[index]] as const)
           .filter(([, value]) => !Number.isNaN(value))
@@ -89,7 +103,10 @@ export function CampaignSetupPage() {
           {packs?.map((p) => (
             <label key={p.id} className="class-option">
               <input type="radio" name="pack" value={p.id} checked={packId === p.id} onChange={() => pickPack(p.id)} required />
-              <span className="class-name">{p.name}</span>
+              <span className="class-name">
+                <PackIcon packId={p.id} />
+                {p.name}
+              </span>
               <span className="muted">{p.description}</span>
               <span className="class-bonus">{p.stats.map((stat) => stat.abbreviation).join(' · ')}</span>
             </label>
@@ -110,20 +127,26 @@ export function CampaignSetupPage() {
             <div className="form-row">
               {demands.map((demand) => (
                 <label key={demand.key}>
-                  {demand.label} ({demand.unit}){!demand.isRequired && ' (optional)'}
+                  {demand.label} ({demand.unit}){!isRequired(demand) && ' (optional)'}
                   <input
                     name={demand.key}
                     type="number"
                     min={demand.min}
                     max={demand.max}
                     step={10 ** -demand.decimals}
-                    value={demandValues[demand.key] ?? ''}
+                    value={demandValues[demand.key] ?? demand.default ?? ''}
                     onChange={(event) => setDemandValues({ ...demandValues, [demand.key]: event.target.value })}
-                    required={demand.isRequired}
+                    required={isRequired(demand)}
                   />
                 </label>
               ))}
             </div>
+            {stageTargets.length > 0 && (
+              <p className="muted" role="note">
+                Longest-stage training targets:{' '}
+                {stageTargets.map((t) => `${t.demand.label.replace('Longest stage ', '').toLowerCase()} ${Math.round(t.target * 100) / 100} ${t.demand.unit} (${Math.round(t.share * 100)}%)`).join(', ')}
+              </p>
+            )}
             {hasPrediction && (
               <label className="checkbox-row">
                 <input type="checkbox" checked={firstEvent} onChange={(event) => setFirstEvent(event.target.checked)} />
