@@ -48,7 +48,8 @@ export type CharacterStatDto = { stat: string; name: string; abbreviation: strin
 
 export type CharacterDto = { characterLevel: number; stats: CharacterStatDto[] }
 
-export type CorruptionDayDto = { date: string; meter: number; isRestDay: boolean; isRecoveryDay: boolean }
+export type LongRunSpikeDto = { measure: 'DistanceKm' | 'MovingMinutes'; ratio: number; corruptionGained: number }
+export type CorruptionDayDto = { date: string; meter: number; isRestDay: boolean; isRecoveryDay: boolean; longRunSpike?: LongRunSpikeDto }
 
 export type CorruptionDto = { meter: number; isCorrupted: boolean; days: CorruptionDayDto[] }
 
