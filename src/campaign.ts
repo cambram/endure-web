@@ -103,7 +103,7 @@ export type ContentPackStatDto = { key: string; abbreviation: string; name: stri
 
 export type ContentPackClassDto = { key: string; name: string; suitedTo: string; bonusStat: string; bonus: number }
 
-export type ContentPackDemandDto = { key: string; label: string; unit: string; min: number; max: number; decimals: number; isRequired: boolean }
+export type ContentPackDemandDto = { key: string; label: string; unit: string; min: number; max: number; decimals: number; isRequired: boolean; isPrediction: boolean }
 
 export type ContentPackDto = {
   id: string

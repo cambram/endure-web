@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
 import { classBonusText, useContentPacks, type BossDto, type CampaignDto, type CharacterDto, type ContentPackDto } from './campaign.ts'
 import { ReadinessParts } from './BossPage.tsx'
+import { PredictionPanel } from './predictions.tsx'
 import { CorruptionCard, RecoveryPanel } from './recovery.tsx'
 import { StravaCard } from './strava.tsx'
 
@@ -66,7 +67,13 @@ export function HomePage() {
       if (active.campaign.isFinished) {
         return <FinishedDashboard campaign={active.campaign} pack={pack} />
       }
-      return <CampaignDashboard campaign={active.campaign} pack={pack} />
+      return (
+        <CampaignDashboard
+          campaign={active.campaign}
+          pack={pack}
+          onCampaignChanged={(campaign) => setActive({ status: 'found', campaign })}
+        />
+      )
     }
   }
 }
@@ -204,7 +211,15 @@ function FinishedDashboard({ campaign, pack }: { campaign: CampaignDto; pack: Co
   )
 }
 
-function CampaignDashboard({ campaign, pack }: { campaign: CampaignDto; pack: ContentPackDto }) {
+function CampaignDashboard({
+  campaign,
+  pack,
+  onCampaignChanged,
+}: {
+  campaign: CampaignDto
+  pack: ContentPackDto
+  onCampaignChanged: (campaign: CampaignDto) => void
+}) {
   const characterClass = pack.classes.find((c) => c.key === campaign.class)
   const [syncCount, setSyncCount] = useState(0)
   const [recoveryCount, setRecoveryCount] = useState(0)
@@ -249,6 +264,11 @@ function CampaignDashboard({ campaign, pack }: { campaign: CampaignDto; pack: Co
             <p className="class-bonus">{classBonusText(pack, characterClass)}</p>
           </>
         )}
+      </section>
+
+      <section className="panel">
+        <h2 className="divider-heading">Predictions</h2>
+        <PredictionPanel campaign={campaign} pack={pack} onChanged={onCampaignChanged} />
       </section>
 
       <section className="panel">
