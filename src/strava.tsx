@@ -25,12 +25,20 @@ type ActivityDto = {
   recoveryOverride: boolean | null
   d20Roll: number | null
   d20DroppedRoll: number | null
-  awards: { stat: string; xp: number; uncappedXp: number | null }[]
+  awards: { stat: string; xp: number; uncappedXp: number | null; paceXp: number | null; heartRateXp: number | null }[]
 }
 
 const criticalRolls: Partial<Record<number, { label: string; className: string }>> = {
   20: { label: 'Critical hit', className: 'roll crit-hit' },
   1: { label: 'Critical fail', className: 'roll crit-fail' },
+}
+
+function awardTitle(award: ActivityDto['awards'][number]) {
+  if (award.paceXp !== null) {
+    return `Pace ${award.paceXp} + heart rate ${award.heartRateXp ?? 0} before multipliers`
+  }
+  if (award.uncappedXp === null) return undefined
+  return `Uncapped: +${award.uncappedXp} ${award.stat.toUpperCase()}`
 }
 
 function ActivityXp({ activity }: { activity: ActivityDto }) {
@@ -42,7 +50,7 @@ function ActivityXp({ activity }: { activity: ActivityDto }) {
         <span
           key={award.stat}
           className={award.uncappedXp === null ? 'xp-chip' : 'xp-chip xp-chip-capped'}
-          title={award.uncappedXp === null ? undefined : `Uncapped: +${award.uncappedXp} ${award.stat.toUpperCase()}`}
+          title={awardTitle(award)}
         >
           +{award.xp} {award.stat.toUpperCase()}
           {award.uncappedXp !== null && <small> capped</small>}
