@@ -9,7 +9,7 @@ function formatDay(isoDate: string) {
   return new Date(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export function ReadinessBar({ label, value, detail }: { label: string; value: number; detail: string }) {
+export function ReadinessBar({ label, description, value, detail }: { label: string; description: string; value: number; detail: string }) {
   return (
     <li className="readiness-part">
       <div className="readiness-part-head">
@@ -17,6 +17,7 @@ export function ReadinessBar({ label, value, detail }: { label: string; value: n
         <span>{Math.round(value * 100)}%</span>
       </div>
       <meter className="readiness-meter" min={0} max={1} value={value} aria-label={`${label} readiness`} />
+      <p className="muted">{description}</p>
       <p className="muted">{detail}</p>
     </li>
   )
@@ -33,7 +34,7 @@ export function ReadinessParts({ boss, showBest }: { boss: BossDto; showBest: bo
   return (
     <ul className="readiness-parts">
       {boss.readinessParts.map((part) => (
-        <ReadinessBar key={part.key} label={part.label} value={part.value} detail={partDetail(part, showBest)} />
+        <ReadinessBar key={part.key} label={part.label} description={part.description} value={part.value} detail={partDetail(part, showBest)} />
       ))}
     </ul>
   )
@@ -66,9 +67,13 @@ export function BossPage() {
           <p className="eyebrow">Final boss</p>
           <div className="diamond" aria-hidden="true" />
           <h1 className="boss-name">{boss.raceName}</h1>
-          <p className="boss-stats">
-            {boss.demands.map((d) => `${d.label} ${number.format(d.value)} ${d.unit}`).join(', ')}
-          </p>
+          <ul className="boss-stats">
+            {boss.demands.map((d) => (
+              <li key={d.key}>
+                {d.label} {number.format(d.value)} {d.unit}
+              </li>
+            ))}
+          </ul>
 
           <p className="readiness-score" aria-label="Readiness score">
             {boss.score}

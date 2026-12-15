@@ -12,6 +12,7 @@ import { LoginPage, RegisterPage, RequireAuth } from './AuthPages.tsx'
 import { CampaignSetupPage } from './CampaignSetupPage.tsx'
 import { StravaCallbackPage } from './strava.tsx'
 import { BossPage } from './BossPage.tsx'
+import { PastCampaignsPage } from './PastCampaignsPage.tsx'
 import { WeeksPage } from './WeeksPage.tsx'
 
 const router = createBrowserRouter([
@@ -24,6 +25,7 @@ const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: 'campaigns', element: <PastCampaignsPage /> },
           { path: 'campaign/new', element: <CampaignSetupPage /> },
           { path: 'strava/callback', element: <StravaCallbackPage /> },
           { path: 'campaign/:id/boss', element: <BossPage /> },

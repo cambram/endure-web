@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
-import { characterClasses, type BossDto, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
+import { classBonusText, useContentPacks, type BossDto, type CampaignDto, type CharacterDto, type ContentPackDto } from './campaign.ts'
 import { ReadinessParts } from './BossPage.tsx'
 import { CorruptionCard, RecoveryPanel } from './recovery.tsx'
 import { StravaCard } from './strava.tsx'
@@ -24,6 +24,7 @@ function plural(count: number, word: string) {
 
 export function HomePage() {
   const [active, setActive] = useState<ActiveCampaign>({ status: 'loading' })
+  const { packs, error: packsError } = useContentPacks()
 
   useEffect(() => {
     api<CampaignDto>('/api/campaigns/active').then(
@@ -52,15 +53,25 @@ export function HomePage() {
           </p>
         </section>
       )
-    case 'found':
-      if (active.campaign.isFinished) {
-        return <FinishedDashboard campaign={active.campaign} />
+    case 'found': {
+      if (packsError !== null) {
+        return (
+          <p className="form-error" role="alert">
+            {packsError}
+          </p>
+        )
       }
-      return <CampaignDashboard campaign={active.campaign} />
+      const pack = packs?.find((p) => p.id === active.campaign.contentPackId)
+      if (pack === undefined) return <p className="muted">Loading your campaign…</p>
+      if (active.campaign.isFinished) {
+        return <FinishedDashboard campaign={active.campaign} pack={pack} />
+      }
+      return <CampaignDashboard campaign={active.campaign} pack={pack} />
+    }
   }
 }
 
-function CharacterSheet({ campaignId, bonusStat }: { campaignId: number; bonusStat: Stat }) {
+function CharacterSheet({ campaignId, bonusStat }: { campaignId: number; bonusStat: string }) {
   const [character, setCharacter] = useState<CharacterDto | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -87,7 +98,8 @@ function CharacterSheet({ campaignId, bonusStat }: { campaignId: number; bonusSt
             <span>{s.level}</span>
           </div>
           <h3 className="stat-abbr">{s.abbreviation}</h3>
-          <p className="muted stat-name" title={s.description}>{s.name}</p>
+          <p className="muted stat-name">{s.name}</p>
+          <p className="muted stat-description">{s.description}</p>
           <progress
             className="stat-progress"
             max={s.xpForNextLevel}
@@ -136,8 +148,20 @@ function FinalReadiness({ campaignId }: { campaignId: number }) {
   )
 }
 
-function FinishedDashboard({ campaign }: { campaign: CampaignDto }) {
-  const characterClass = characterClasses[campaign.class]
+function RaceDemandLines({ campaign }: { campaign: CampaignDto }) {
+  return (
+    <ul className="boss-stats">
+      {campaign.raceDemands.map((d) => (
+        <li key={d.key}>
+          {d.label} {number.format(d.value)} {d.unit}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function FinishedDashboard({ campaign, pack }: { campaign: CampaignDto; pack: ContentPackDto }) {
+  const characterClass = pack.classes.find((c) => c.key === campaign.class)
 
   return (
     <div className="dashboard">
@@ -145,9 +169,8 @@ function FinishedDashboard({ campaign }: { campaign: CampaignDto }) {
         <p className="eyebrow">Campaign finished</p>
         <div className="diamond" aria-hidden="true" />
         <h1 className="boss-name">{campaign.raceName}</h1>
-        <p className="boss-stats">
-          HP {number.format(campaign.bossHp)}, Height {number.format(campaign.bossHeight)}
-        </p>
+        <p className="muted">{pack.name}</p>
+        <RaceDemandLines campaign={campaign} />
         <p className="muted">Race day was {formatDate(campaign.endDate)}</p>
         <Link to={`/campaign/${campaign.id}/boss`}>Review the boss</Link>
         {' · '}
@@ -167,14 +190,14 @@ function FinishedDashboard({ campaign }: { campaign: CampaignDto }) {
 
       <section className="panel dashboard-wide">
         <h2 className="divider-heading">Final Character Sheet</h2>
-        <CharacterSheet campaignId={campaign.id} bonusStat={characterClass.bonusStat} />
+        <CharacterSheet campaignId={campaign.id} bonusStat={characterClass?.bonusStat ?? ''} />
       </section>
     </div>
   )
 }
 
-function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
-  const characterClass = characterClasses[campaign.class]
+function CampaignDashboard({ campaign, pack }: { campaign: CampaignDto; pack: ContentPackDto }) {
+  const characterClass = pack.classes.find((c) => c.key === campaign.class)
   const [syncCount, setSyncCount] = useState(0)
   const [recoveryCount, setRecoveryCount] = useState(0)
   const onRecoveryChanged = () => setRecoveryCount((count) => count + 1)
@@ -185,11 +208,12 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
         <p className="eyebrow">Final boss</p>
         <div className="diamond" aria-hidden="true" />
         <h1 className="boss-name">{campaign.raceName}</h1>
-        <p className="boss-stats">
-          HP {number.format(campaign.bossHp)}, Height {number.format(campaign.bossHeight)}
-        </p>
+        <p className="muted">{pack.name}</p>
+        <RaceDemandLines campaign={campaign} />
         <p className="muted">Race day: {formatDate(campaign.endDate)}</p>
         <Link to={`/campaign/${campaign.id}/boss`}>Scout the boss</Link>
+        {' · '}
+        <Link to="/campaigns">Past campaigns</Link>
       </section>
 
       <section className="panel countdown">
@@ -210,9 +234,13 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
 
       <section className="panel">
         <h2 className="divider-heading">Class</h2>
-        <p className="class-name dashboard-class">{characterClass.name}</p>
-        <p className="muted">{characterClass.suitedTo}</p>
-        <p className="class-bonus">{characterClass.bonus}</p>
+        {characterClass !== undefined && (
+          <>
+            <p className="class-name dashboard-class">{characterClass.name}</p>
+            <p className="muted">{characterClass.suitedTo}</p>
+            <p className="class-bonus">{classBonusText(pack, characterClass)}</p>
+          </>
+        )}
       </section>
 
       <section className="panel">
@@ -236,7 +264,7 @@ function CampaignDashboard({ campaign }: { campaign: CampaignDto }) {
 
       <section className="panel dashboard-wide">
         <h2 className="divider-heading">Character Sheet</h2>
-        <CharacterSheet key={syncCount} campaignId={campaign.id} bonusStat={characterClass.bonusStat} />
+        <CharacterSheet key={syncCount} campaignId={campaign.id} bonusStat={characterClass?.bonusStat ?? ''} />
       </section>
 
       <section className="panel dashboard-wide">

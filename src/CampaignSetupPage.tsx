@@ -1,15 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from './api.ts'
-import { characterClasses, type CampaignDto, type CharacterClass } from './campaign.ts'
-
-// Same rule as CampaignRules.SuggestClass in the API: 30 m of climb per km or more. Compared in hundredths of a km so floats never tip the edge.
-function suggestClass(distanceKm: number, elevationGainM: number): CharacterClass | null {
-  if (!(distanceKm > 0) || !(elevationGainM >= 0)) {
-    return null
-  }
-  return elevationGainM * 100 >= 30 * Math.round(distanceKm * 100) ? 'MountainGoat' : 'UltraNomad'
-}
+import { classBonusText, useContentPacks, type CampaignDto } from './campaign.ts'
 
 function today() {
   return new Date().toLocaleDateString('en-CA')
@@ -19,11 +11,34 @@ export function CampaignSetupPage() {
   const navigate = useNavigate()
   const [distanceKm, setDistanceKm] = useState('')
   const [elevationGainM, setElevationGainM] = useState('')
-  const [pickedClass, setPickedClass] = useState<CharacterClass | null>(null)
+  const [pickedClass, setPickedClass] = useState<string | null>(null)
+  const [suggestion, setSuggestion] = useState<{ path: string; class: string | null } | null>(null)
+  const { packs, error: packsError } = useContentPacks()
+  // ASSUMPTION(M7-9): the setup page uses the first pack, because the API has only the trail running pack until the M8 pack picker. Review: confirm no second pack ships before the picker.
+  const pack = packs?.[0]
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  const suggestedClass = suggestClass(parseFloat(distanceKm), parseFloat(elevationGainM))
+  const distance = parseFloat(distanceKm)
+  const elevation = parseFloat(elevationGainM)
+  const suggestionPath =
+    pack !== undefined && distance > 0 && elevation >= 0
+      ? `/api/content-packs/${pack.id}/suggested-class?DistanceKm=${distance}&ElevationGainM=${elevation}`
+      : null
+  const suggestedClass = suggestion?.path === suggestionPath ? suggestion.class : null
+
+  useEffect(() => {
+    if (suggestionPath === null) return
+    let current = true
+    api<{ class: string | null }>(suggestionPath).then(
+      (result) => current && setSuggestion({ path: suggestionPath, class: result.class }),
+      () => current && setSuggestion(null),
+    )
+    return () => {
+      current = false
+    }
+  }, [suggestionPath])
+
   const selectedClass = pickedClass ?? suggestedClass
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -99,27 +114,30 @@ export function CampaignSetupPage() {
 
         <fieldset className="class-picker">
           <legend>Character class</legend>
-          {(Object.keys(characterClasses) as CharacterClass[]).map((characterClass) => {
-            const { name, suitedTo, bonus } = characterClasses[characterClass]
-            return (
-              <label key={characterClass} className="class-option">
-                <input
-                  type="radio"
-                  name="class"
-                  value={characterClass}
-                  checked={selectedClass === characterClass}
-                  onChange={() => setPickedClass(characterClass)}
-                  required
-                />
-                <span className="class-name">
-                  {name}
-                  {suggestedClass === characterClass && <span className="class-suggested">Suggested</span>}
-                </span>
-                <span className="muted">{suitedTo}</span>
-                <span className="class-bonus">{bonus}</span>
-              </label>
-            )
-          })}
+          {pack?.classes.map((characterClass) => (
+            <label key={characterClass.key} className="class-option">
+              <input
+                type="radio"
+                name="class"
+                value={characterClass.key}
+                checked={selectedClass === characterClass.key}
+                onChange={() => setPickedClass(characterClass.key)}
+                required
+              />
+              <span className="class-name">
+                {characterClass.name}
+                {suggestedClass === characterClass.key && <span className="class-suggested">Suggested</span>}
+              </span>
+              <span className="muted">{characterClass.suitedTo}</span>
+              <span className="class-bonus">{classBonusText(pack, characterClass)}</span>
+            </label>
+          ))}
+          {pack === undefined && packsError === null && <p className="muted">Loading classes…</p>}
+          {packsError !== null && (
+            <p className="form-error" role="alert">
+              {packsError}
+            </p>
+          )}
         </fieldset>
 
         <p className="class-lock" role="note">

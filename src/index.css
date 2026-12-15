@@ -299,6 +299,8 @@ button:disabled {
 
 .boss-stats {
   margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
   font-family: var(--font-display);
   font-size: 1.25rem;
   letter-spacing: 0.08em;
@@ -539,6 +541,11 @@ button:disabled {
 
 .stat-name {
   font-size: 0.9rem;
+}
+
+.stat-description {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
 }
 
 .stat-bonus {
