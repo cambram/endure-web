@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { api, ApiError } from './api.ts'
-import { characterClasses, statNames, type BossDto, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
+import { characterClasses, type BossDto, type CampaignDto, type CharacterDto, type Stat } from './campaign.ts'
 import { ReadinessParts } from './BossPage.tsx'
 import { CorruptionCard, RecoveryPanel } from './recovery.tsx'
 import { StravaCard } from './strava.tsx'
@@ -86,13 +86,13 @@ function CharacterSheet({ campaignId, bonusStat }: { campaignId: number; bonusSt
           <div className="stat-level" title={`Level ${s.level}`}>
             <span>{s.level}</span>
           </div>
-          <h3 className="stat-abbr">{s.stat.toUpperCase()}</h3>
-          <p className="muted stat-name">{statNames[s.stat]}</p>
+          <h3 className="stat-abbr">{s.abbreviation}</h3>
+          <p className="muted stat-name" title={s.description}>{s.name}</p>
           <progress
             className="stat-progress"
             max={s.xpForNextLevel}
             value={s.xpIntoLevel}
-            aria-label={`${statNames[s.stat]} progress to level ${s.level + 1}`}
+            aria-label={`${s.name} progress to level ${s.level + 1}`}
           />
           <p className="stat-xp">
             {number.format(s.xpIntoLevel)} / {number.format(s.xpForNextLevel)} XP

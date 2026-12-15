@@ -27,14 +27,6 @@ export type CampaignDto = {
 
 export type Stat = 'End' | 'Str' | 'Vrt' | 'Con' | 'Wis'
 
-export const statNames: Record<Stat, string> = {
-  End: 'Endurance',
-  Str: 'Strength',
-  Vrt: 'Vertical',
-  Con: 'Constitution',
-  Wis: 'Wisdom',
-}
-
 export type CampaignWeekDto = {
   number: number
   startDate: string
@@ -55,7 +47,7 @@ export type CampaignWeekDto = {
 
 export type TaperWeekDto = { maxLoadRatio: number; limitSeconds: number; minRestDays: number; kept: boolean }
 
-export type CharacterStatDto = { stat: Stat; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
+export type CharacterStatDto = { stat: Stat; name: string; abbreviation: string; description: string; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
 
 export type CharacterDto = { stats: CharacterStatDto[] }
 
