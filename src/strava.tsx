@@ -25,7 +25,7 @@ type ActivityDto = {
   recoveryOverride: boolean | null
   d20Roll: number | null
   d20DroppedRoll: number | null
-  awards: { stat: string; xp: number }[]
+  awards: { stat: string; xp: number; uncappedXp: number | null }[]
 }
 
 const criticalRolls: Partial<Record<number, { label: string; className: string }>> = {
@@ -39,8 +39,13 @@ function ActivityXp({ activity }: { activity: ActivityDto }) {
   return (
     <span className="xp-chips">
       {activity.awards.map((award) => (
-        <span key={award.stat} className="xp-chip">
+        <span
+          key={award.stat}
+          className={award.uncappedXp === null ? 'xp-chip' : 'xp-chip xp-chip-capped'}
+          title={award.uncappedXp === null ? undefined : `Uncapped: +${award.uncappedXp} ${award.stat.toUpperCase()}`}
+        >
           +{award.xp} {award.stat.toUpperCase()}
+          {award.uncappedXp !== null && <small> capped</small>}
         </span>
       ))}
     </span>
