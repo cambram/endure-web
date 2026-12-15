@@ -838,3 +838,27 @@ button:disabled {
 .readiness-meter::-moz-meter-bar {
   background: var(--color-error);
 }
+
+.character-level {
+  text-align: center;
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.character-level strong {
+  color: var(--color-gold);
+  font-size: 1.6em;
+}
+
+.stat-softcap {
+  color: var(--color-gold);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.xp-chip-capped {
+  border-style: dashed;
+}

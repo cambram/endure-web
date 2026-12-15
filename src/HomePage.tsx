@@ -91,29 +91,35 @@ function CharacterSheet({ campaignId, bonusStat }: { campaignId: number; bonusSt
   if (character === null) return <p className="muted">Reading your character sheet…</p>
 
   return (
-    <ul className="stat-cards">
-      {character.stats.map((s) => (
-        <li key={s.stat} className={s.stat === bonusStat ? 'stat-card stat-card-bonus' : 'stat-card'}>
-          <div className="stat-level" title={`Level ${s.level}`}>
-            <span>{s.level}</span>
-          </div>
-          <h3 className="stat-abbr">{s.abbreviation}</h3>
-          <p className="muted stat-name">{s.name}</p>
-          <p className="muted stat-description">{s.description}</p>
-          <progress
-            className="stat-progress"
-            max={s.xpForNextLevel}
-            value={s.xpIntoLevel}
-            aria-label={`${s.name} progress to level ${s.level + 1}`}
-          />
-          <p className="stat-xp">
-            {number.format(s.xpIntoLevel)} / {number.format(s.xpForNextLevel)} XP
-          </p>
-          <p className="muted stat-total">{number.format(s.totalXp)} XP total</p>
-          {s.stat === bonusStat && <p className="stat-bonus">Class bonus</p>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className="character-level">
+        Character level <strong>{character.characterLevel}</strong>
+      </p>
+      <ul className="stat-cards">
+        {character.stats.map((s) => (
+          <li key={s.stat} className={s.stat === bonusStat ? 'stat-card stat-card-bonus' : 'stat-card'}>
+            <div className="stat-level" title={`Level ${s.level}`}>
+              <span>{s.level}</span>
+            </div>
+            <h3 className="stat-abbr">{s.abbreviation}</h3>
+            <p className="muted stat-name">{s.name}</p>
+            <p className="muted stat-description">{s.description}</p>
+            <progress
+              className="stat-progress"
+              max={s.xpForNextLevel}
+              value={s.xpIntoLevel}
+              aria-label={`${s.name} progress to level ${s.level + 1}`}
+            />
+            <p className="stat-xp">
+              {number.format(s.xpIntoLevel)} / {number.format(s.xpForNextLevel)} XP
+            </p>
+            <p className="muted stat-total">{number.format(s.totalXp)} XP total</p>
+            {s.level >= 100 && <p className="stat-softcap">Soft cap reached</p>}
+            {s.stat === bonusStat && <p className="stat-bonus">Class bonus</p>}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

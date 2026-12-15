@@ -45,7 +45,7 @@ export type TaperWeekDto = { maxLoadRatio: number; limitSeconds: number; minRest
 
 export type CharacterStatDto = { stat: string; name: string; abbreviation: string; description: string; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
 
-export type CharacterDto = { stats: CharacterStatDto[] }
+export type CharacterDto = { characterLevel: number; stats: CharacterStatDto[] }
 
 export type CorruptionDayDto = { date: string; meter: number; isRestDay: boolean; isRecoveryDay: boolean }
 
