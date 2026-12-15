@@ -1,15 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from './api.ts'
-import { characterClasses, type CampaignDto, type CharacterClass } from './campaign.ts'
-
-// Same rule as CampaignRules.SuggestClass in the API: 30 m of climb per km or more. Compared in hundredths of a km so floats never tip the edge.
-function suggestClass(distanceKm: number, elevationGainM: number): CharacterClass | null {
-  if (!(distanceKm > 0) || !(elevationGainM >= 0)) {
-    return null
-  }
-  return elevationGainM * 100 >= 30 * Math.round(distanceKm * 100) ? 'MountainGoat' : 'UltraNomad'
-}
+import { classBonusText, useContentPacks, type CampaignDto } from './campaign.ts'
 
 function today() {
   return new Date().toLocaleDateString('en-CA')
@@ -17,13 +9,36 @@ function today() {
 
 export function CampaignSetupPage() {
   const navigate = useNavigate()
-  const [distanceKm, setDistanceKm] = useState('')
-  const [elevationGainM, setElevationGainM] = useState('')
-  const [pickedClass, setPickedClass] = useState<CharacterClass | null>(null)
+  const [demandValues, setDemandValues] = useState<Record<string, string>>({})
+  const [pickedClass, setPickedClass] = useState<string | null>(null)
+  const [suggestion, setSuggestion] = useState<{ path: string; class: string | null } | null>(null)
+  const { packs, error: packsError } = useContentPacks()
+  const pack = packs?.[0]
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  const suggestedClass = suggestClass(parseFloat(distanceKm), parseFloat(elevationGainM))
+  const demands = pack?.demands ?? []
+  const demandNumbers = demands.map((demand) => parseFloat(demandValues[demand.key] ?? ''))
+  const suggestionPath =
+    pack !== undefined && demands.length > 0 && demandNumbers.every((value) => !Number.isNaN(value))
+      ? `/api/content-packs/${pack.id}/suggested-class?${demands
+          .map((demand, index) => `${demand.key}=${demandNumbers[index]}`)
+          .join('&')}`
+      : null
+  const suggestedClass = suggestion?.path === suggestionPath ? suggestion.class : null
+
+  useEffect(() => {
+    if (suggestionPath === null) return
+    let current = true
+    api<{ class: string | null }>(suggestionPath).then(
+      (result) => current && setSuggestion({ path: suggestionPath, class: result.class }),
+      () => current && setSuggestion(null),
+    )
+    return () => {
+      current = false
+    }
+  }, [suggestionPath])
+
   const selectedClass = pickedClass ?? suggestedClass
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -36,8 +51,8 @@ export function CampaignSetupPage() {
         method: 'POST',
         body: {
           raceName: String(form.get('raceName')),
-          raceDistanceKm: Number(distanceKm),
-          raceElevationGainM: Number(elevationGainM),
+          raceDistanceKm: demandNumbers[0],
+          raceElevationGainM: demandNumbers[1],
           class: selectedClass,
           startDate: String(form.get('startDate')),
           endDate: String(form.get('endDate')),
@@ -60,31 +75,21 @@ export function CampaignSetupPage() {
           <input name="raceName" maxLength={200} required />
         </label>
         <div className="form-row">
-          <label>
-            Distance (km)
-            <input
-              name="raceDistanceKm"
-              type="number"
-              min="0.01"
-              max="9999.99"
-              step="0.01"
-              value={distanceKm}
-              onChange={(event) => setDistanceKm(event.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Elevation gain (m)
-            <input
-              name="raceElevationGainM"
-              type="number"
-              min="0"
-              step="1"
-              value={elevationGainM}
-              onChange={(event) => setElevationGainM(event.target.value)}
-              required
-            />
-          </label>
+          {demands.map((demand) => (
+            <label key={demand.key}>
+              {demand.label} ({demand.unit})
+              <input
+                name={demand.key}
+                type="number"
+                min={demand.min}
+                max={demand.max}
+                step={10 ** -demand.decimals}
+                value={demandValues[demand.key] ?? ''}
+                onChange={(event) => setDemandValues({ ...demandValues, [demand.key]: event.target.value })}
+                required={demand.isRequired}
+              />
+            </label>
+          ))}
         </div>
         <div className="form-row">
           <label>
@@ -99,27 +104,30 @@ export function CampaignSetupPage() {
 
         <fieldset className="class-picker">
           <legend>Character class</legend>
-          {(Object.keys(characterClasses) as CharacterClass[]).map((characterClass) => {
-            const { name, suitedTo, bonus } = characterClasses[characterClass]
-            return (
-              <label key={characterClass} className="class-option">
-                <input
-                  type="radio"
-                  name="class"
-                  value={characterClass}
-                  checked={selectedClass === characterClass}
-                  onChange={() => setPickedClass(characterClass)}
-                  required
-                />
-                <span className="class-name">
-                  {name}
-                  {suggestedClass === characterClass && <span className="class-suggested">Suggested</span>}
-                </span>
-                <span className="muted">{suitedTo}</span>
-                <span className="class-bonus">{bonus}</span>
-              </label>
-            )
-          })}
+          {pack?.classes.map((characterClass) => (
+            <label key={characterClass.key} className="class-option">
+              <input
+                type="radio"
+                name="class"
+                value={characterClass.key}
+                checked={selectedClass === characterClass.key}
+                onChange={() => setPickedClass(characterClass.key)}
+                required
+              />
+              <span className="class-name">
+                {characterClass.name}
+                {suggestedClass === characterClass.key && <span className="class-suggested">Suggested</span>}
+              </span>
+              <span className="muted">{characterClass.suitedTo}</span>
+              <span className="class-bonus">{classBonusText(pack, characterClass)}</span>
+            </label>
+          ))}
+          {pack === undefined && packsError === null && <p className="muted">Loading classes…</p>}
+          {packsError !== null && (
+            <p className="form-error" role="alert">
+              {packsError}
+            </p>
+          )}
         </fieldset>
 
         <p className="class-lock" role="note">

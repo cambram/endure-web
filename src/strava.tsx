@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api } from './api.ts'
-import type { Stat } from './campaign.ts'
 import connectButton from './btn_strava_connect_with_orange.svg'
 
 type UserDto = { id: string; email: string; timezone: string; stravaConnected: boolean; createdAtUtc: string }
@@ -26,7 +25,7 @@ type ActivityDto = {
   recoveryOverride: boolean | null
   d20Roll: number | null
   d20DroppedRoll: number | null
-  awards: { stat: Stat; xp: number }[]
+  awards: { stat: string; xp: number }[]
 }
 
 const criticalRolls: Partial<Record<number, { label: string; className: string }>> = {

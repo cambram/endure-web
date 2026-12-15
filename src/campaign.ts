@@ -1,16 +1,17 @@
-export type CharacterClass = 'MountainGoat' | 'UltraNomad' | 'IronWarden'
+import { useEffect, useState } from 'react'
+import { api } from './api.ts'
+
+export type CampaignTargetDto = { key: string; label: string; unit: string; value: number }
 
 export type CampaignDto = {
   id: number
   raceName: string
-  raceDistanceKm: number
-  raceElevationGainM: number
-  class: CharacterClass
-  suggestedClass: CharacterClass
-  bossHp: number
-  bossHeight: number
-  longRunTargetKm: number
-  climbTargetM: number
+  class: string
+  suggestedClass: string | null
+  contentPackId: string
+  contentPackName: string
+  raceDemands: BossDemandDto[]
+  targets: CampaignTargetDto[]
   startDate: string
   endDate: string
   isFinished: boolean
@@ -20,16 +21,6 @@ export type CampaignDto = {
   daysUntilRace: number
   lastSyncedAtUtc: string | null
   createdAtUtc: string
-}
-
-export type Stat = 'End' | 'Str' | 'Vrt' | 'Con' | 'Wis'
-
-export const statNames: Record<Stat, string> = {
-  End: 'Endurance',
-  Str: 'Strength',
-  Vrt: 'Vertical',
-  Con: 'Constitution',
-  Wis: 'Wisdom',
 }
 
 export type CampaignWeekDto = {
@@ -52,15 +43,9 @@ export type CampaignWeekDto = {
 
 export type TaperWeekDto = { maxLoadRatio: number; limitSeconds: number; minRestDays: number; kept: boolean }
 
-export type CharacterStatDto = { stat: Stat; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
+export type CharacterStatDto = { stat: string; name: string; abbreviation: string; description: string; totalXp: number; level: number; xpIntoLevel: number; xpForNextLevel: number }
 
 export type CharacterDto = { stats: CharacterStatDto[] }
-
-export const characterClasses: Record<CharacterClass, { name: string; suitedTo: string; bonus: string; bonusStat: Stat }> = {
-  MountainGoat: { name: 'Mountain Goat', suitedTo: 'Steep races', bonus: '+10% VRT XP', bonusStat: 'Vrt' },
-  UltraNomad: { name: 'Ultra Nomad', suitedTo: 'Long, flatter races', bonus: '+10% END XP', bonusStat: 'End' },
-  IronWarden: { name: 'Iron Warden', suitedTo: 'Strength focus, injury-prone athletes', bonus: '+10% STR XP', bonusStat: 'Str' },
-}
 
 export type CorruptionDayDto = { date: string; meter: number; isRestDay: boolean; isRecoveryDay: boolean }
 
@@ -77,21 +62,58 @@ export const recoveryKindNames: Record<RecoveryKind, string> = {
 
 export type RecoveryLogDto = { id: number; recoveryDate: string; kind: RecoveryKind }
 
-export type BossLongestRunDto = { activityId: number; activityName: string; startDateLocal: string; distanceKm: number }
+export type BossDemandDto = { key: string; label: string; unit: string; value: number }
 
-export type BossClimbDayDto = { date: string; climbM: number; activityId: number; activityName: string; activityClimbM: number }
+export type BossBestDto = { date: string; activityId: number; activityName: string; activityValue: number }
+
+export type BossReadinessPartDto = {
+  key: string
+  label: string
+  description: string
+  unit: string
+  value: number
+  best: number
+  target: number
+  bestBy: BossBestDto | null
+}
 
 export type BossDto = {
   raceName: string
-  hp: number
-  height: number
-  longRunTargetKm: number
-  climbTargetM: number
-  longestRun: BossLongestRunDto | null
-  biggestClimbDay: BossClimbDayDto | null
-  distance: number
-  climb: number
-  consistency: number
+  demands: BossDemandDto[]
+  readinessParts: BossReadinessPartDto[]
   buff: number
   score: number
+}
+
+export type ContentPackStatDto = { key: string; abbreviation: string; name: string; description: string }
+
+export type ContentPackClassDto = { key: string; name: string; suitedTo: string; bonusStat: string; bonus: number }
+
+export type ContentPackDemandDto = { key: string; label: string; unit: string; min: number; max: number; decimals: number; isRequired: boolean }
+
+export type ContentPackDto = {
+  id: string
+  name: string
+  description: string
+  stats: ContentPackStatDto[]
+  classes: ContentPackClassDto[]
+  demands: ContentPackDemandDto[]
+}
+
+export function classBonusText(pack: ContentPackDto, characterClass: ContentPackClassDto) {
+  const stat = pack.stats.find((s) => s.key === characterClass.bonusStat)
+  return `+${Math.round(characterClass.bonus * 100)}% ${stat?.abbreviation ?? characterClass.bonusStat} XP`
+}
+
+export function useContentPacks() {
+  const [packs, setPacks] = useState<ContentPackDto[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    api<ContentPackDto[]>('/api/content-packs').then(setPacks, (e) =>
+      setError(e instanceof Error ? e.message : 'Something went wrong.'),
+    )
+  }, [])
+
+  return { packs, error }
 }

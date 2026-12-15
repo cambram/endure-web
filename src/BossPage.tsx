@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from './api.ts'
-import type { BossDto } from './campaign.ts'
+import type { BossDto, BossReadinessPartDto } from './campaign.ts'
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 
@@ -9,7 +9,7 @@ function formatDay(isoDate: string) {
   return new Date(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export function ReadinessBar({ label, value, detail }: { label: string; value: number; detail: string }) {
+export function ReadinessBar({ label, description, value, detail }: { label: string; description: string; value: number; detail: string }) {
   return (
     <li className="readiness-part">
       <div className="readiness-part-head">
@@ -17,8 +17,26 @@ export function ReadinessBar({ label, value, detail }: { label: string; value: n
         <span>{Math.round(value * 100)}%</span>
       </div>
       <meter className="readiness-meter" min={0} max={1} value={value} aria-label={`${label} readiness`} />
+      <p className="muted">{description}</p>
       <p className="muted">{detail}</p>
     </li>
+  )
+}
+
+function partDetail(part: BossReadinessPartDto, showBest: boolean) {
+  const target = `${number.format(part.target)} ${part.unit}`
+  if (!showBest) return `Target ${target}.`
+  if (part.bestBy === null) return part.unit === 'weeks' ? `${number.format(part.best)} of ${target} qualified.` : `Nothing yet. Target ${target}.`
+  return `Best ${number.format(part.best)} of ${target}: ${part.bestBy.activityName} (${number.format(part.bestBy.activityValue)} ${part.unit}), ${formatDay(part.bestBy.date)}`
+}
+
+export function ReadinessParts({ boss, showBest }: { boss: BossDto; showBest: boolean }) {
+  return (
+    <ul className="readiness-parts">
+      {boss.readinessParts.map((part) => (
+        <ReadinessBar key={part.key} label={part.label} description={part.description} value={part.value} detail={partDetail(part, showBest)} />
+      ))}
+    </ul>
   )
 }
 
@@ -49,9 +67,13 @@ export function BossPage() {
           <p className="eyebrow">Final boss</p>
           <div className="diamond" aria-hidden="true" />
           <h1 className="boss-name">{boss.raceName}</h1>
-          <p className="boss-stats">
-            HP {number.format(boss.hp)}, Height {number.format(boss.height)}
-          </p>
+          <ul className="boss-stats">
+            {boss.demands.map((d) => (
+              <li key={d.key}>
+                {d.label} {number.format(d.value)} {d.unit}
+              </li>
+            ))}
+          </ul>
 
           <p className="readiness-score" aria-label="Readiness score">
             {boss.score}
@@ -59,31 +81,7 @@ export function BossPage() {
           </p>
           <p className="muted">Readiness{boss.buff > 0 && ` (includes +${boss.buff} battle-ready buff)`}</p>
 
-          <ul className="readiness-parts">
-            <ReadinessBar
-              label="Distance"
-              value={boss.distance}
-              detail={
-                boss.longestRun === null
-                  ? `No runs yet. Target ${number.format(boss.longRunTargetKm)} km.`
-                  : `Longest run ${number.format(boss.longestRun.distanceKm)} km of ${number.format(boss.longRunTargetKm)} km: ${boss.longestRun.activityName}, ${formatDay(boss.longestRun.startDateLocal)}`
-              }
-            />
-            <ReadinessBar
-              label="Climb"
-              value={boss.climb}
-              detail={
-                boss.biggestClimbDay === null
-                  ? `No runs yet. Target ${number.format(boss.climbTargetM)} m.`
-                  : `Biggest climb day ${number.format(boss.biggestClimbDay.climbM)} m of ${number.format(boss.climbTargetM)} m on ${formatDay(boss.biggestClimbDay.date)}, led by ${boss.biggestClimbDay.activityName} (${number.format(boss.biggestClimbDay.activityClimbM)} m)`
-              }
-            />
-            <ReadinessBar
-              label="Consistency"
-              value={boss.consistency}
-              detail="Qualifying weeks among the last 4 completed weeks."
-            />
-          </ul>
+          <ReadinessParts boss={boss} showBest />
         </>
       )}
     </section>
