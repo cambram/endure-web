@@ -155,6 +155,11 @@ button:disabled {
   color: var(--color-text-muted);
 }
 
+.auth-form .checkbox-row {
+  flex-direction: row;
+  align-items: center;
+}
+
 .auth-form input,
 .auth-form select {
   padding: 0.6rem 0.75rem;

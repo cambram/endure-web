@@ -10,6 +10,7 @@ export type CampaignDto = {
   suggestedClass: string | null
   contentPackId: string
   contentPackName: string
+  predictionTokens: number
   raceDemands: BossDemandDto[]
   targets: CampaignTargetDto[]
   startDate: string

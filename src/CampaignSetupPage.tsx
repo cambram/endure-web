@@ -51,9 +51,10 @@ export function CampaignSetupPage() {
         method: 'POST',
         body: {
           raceName: String(form.get('raceName')),
-          raceDistanceKm: demandNumbers[0],
-          raceElevationGainM: demandNumbers[1],
+          contentPackId: pack?.id,
+          raceDemands: Object.fromEntries(demands.map((demand, index) => [demand.key, demandNumbers[index]])),
           class: selectedClass,
+          firstEventOfItsKind: form.get('firstEventOfItsKind') !== null,
           startDate: String(form.get('startDate')),
           endDate: String(form.get('endDate')),
         },
@@ -91,6 +92,10 @@ export function CampaignSetupPage() {
             </label>
           ))}
         </div>
+        <label className="checkbox-row">
+          <input name="firstEventOfItsKind" type="checkbox" />
+          First race at this distance in this sport (gives 2 prediction tokens instead of 1)
+        </label>
         <div className="form-row">
           <label>
             Start date
