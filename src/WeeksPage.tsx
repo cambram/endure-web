@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from './api.ts'
-import type { CampaignWeekDto, TaperWeekDto } from './campaign.ts'
+import type { CampaignWeekDto, TaperWeekDto, WeekIndicatorDto } from './campaign.ts'
 
 function formatDay(isoDate: string) {
   return new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -40,6 +40,23 @@ function TaperStatus({ week, taper }: { week: CampaignWeekDto; taper: TaperWeekD
   )
 }
 
+function IndicatorLine({ indicator }: { indicator: WeekIndicatorDto }) {
+  const label = indicator.kind === 'LongSessionShare' ? 'Long-run share' : 'Back-to-back share'
+  const band = `${Math.round(indicator.bandLow * 100)}% to ${Math.round(indicator.bandHigh * 100)}%`
+  if (indicator.share === null) {
+    return (
+      <p className="muted">
+        {label}: needs {indicator.minSessions} sessions ({indicator.sessions} so far)
+      </p>
+    )
+  }
+  return (
+    <p className={indicator.balanced ? 'week-qualifies' : 'muted'}>
+      {label}: {Math.round(indicator.share * 100)}% ({indicator.balanced ? 'balanced' : 'not balanced'}, guide {band})
+    </p>
+  )
+}
+
 function WeekCard({ week }: { week: CampaignWeekDto }) {
   return (
     <li className={week.isComplete ? 'week-card' : 'week-card week-card-current'}>
@@ -60,6 +77,9 @@ function WeekCard({ week }: { week: CampaignWeekDto }) {
         </>
       )}
       {week.taper !== null && <TaperStatus week={week} taper={week.taper} />}
+      {week.indicators?.map((indicator) => (
+        <IndicatorLine key={indicator.kind} indicator={indicator} />
+      ))}
       <dl className="week-stats">
         <div>
           <dt className="muted">Sessions</dt>

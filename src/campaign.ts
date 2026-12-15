@@ -40,6 +40,18 @@ export type CampaignWeekDto = {
   loadRatio: number | null
   corruptionGained: number
   taper: TaperWeekDto | null
+  indicators?: WeekIndicatorDto[]
+}
+
+export type WeekIndicatorDto = {
+  kind: 'LongSessionShare' | 'BackToBackShare'
+  measure: string
+  sessions: number
+  minSessions: number
+  share: number | null
+  bandLow: number
+  bandHigh: number
+  balanced: boolean
 }
 
 export type TaperWeekDto = { maxLoadRatio: number; limitSeconds: number; minRestDays: number; kept: boolean }
