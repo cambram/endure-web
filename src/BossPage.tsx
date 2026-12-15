@@ -26,7 +26,9 @@ export function ReadinessBar({ label, description, value, detail }: { label: str
 function partDetail(part: BossReadinessPartDto, showBest: boolean) {
   const target = `${number.format(part.target)} ${part.unit}`
   if (!showBest) return `Target ${target}.`
-  if (part.bestBy === null) return part.unit === 'weeks' ? `${number.format(part.best)} of ${target} qualified.` : `Nothing yet. Target ${target}.`
+  if (part.bestBy === null && part.unit === 'weeks') return `${number.format(part.best)} of ${target} qualified.`
+  if (part.bestBy === null && part.best > 0) return `Best ${number.format(part.best)} of ${target}, over one campaign week.`
+  if (part.bestBy === null) return `Nothing yet. Target ${target}.`
   return `Best ${number.format(part.best)} of ${target}: ${part.bestBy.activityName} (${number.format(part.bestBy.activityValue)} ${part.unit}), ${formatDay(part.bestBy.date)}`
 }
 

@@ -25,12 +25,45 @@ type ActivityDto = {
   recoveryOverride: boolean | null
   d20Roll: number | null
   d20DroppedRoll: number | null
-  awards: { stat: string; xp: number; uncappedXp: number | null }[]
+  awards: { stat: string; xp: number; uncappedXp: number | null; paceXp: number | null; heartRateXp: number | null; speedMps: number | null; baselineSpeedMps: number | null; heartRate: number | null; baselineHeartRate: number | null }[]
 }
 
 const criticalRolls: Partial<Record<number, { label: string; className: string }>> = {
   20: { label: 'Critical hit', className: 'roll crit-hit' },
   1: { label: 'Critical fail', className: 'roll crit-fail' },
+}
+
+function awardTitle(award: ActivityDto['awards'][number]) {
+  if (award.paceXp !== null) {
+    return `Pace ${award.paceXp} + heart rate ${award.heartRateXp ?? 0} before multipliers`
+  }
+  if (award.uncappedXp === null) return undefined
+  return `Uncapped: +${award.uncappedXp} ${award.stat.toUpperCase()}`
+}
+
+function formatPace(speedMps: number) {
+  const secondsPerKm = Math.round(1000 / speedMps)
+  return `${Math.floor(secondsPerKm / 60)}:${String(secondsPerKm % 60).padStart(2, '0')}/km`
+}
+
+function EfficiencyDetail({ award }: { award: ActivityDto['awards'][number] }) {
+  if (award.paceXp === null) return null
+  return (
+    <small className="efficiency-detail">
+      {award.speedMps !== null && award.baselineSpeedMps !== null && (
+        <span>
+          Pace {formatPace(award.speedMps)} vs {formatPace(award.baselineSpeedMps)} baseline: +{award.paceXp} pace XP
+        </span>
+      )}
+      {award.speedMps === null && <span>Pace XP +{award.paceXp}</span>}
+      {award.heartRate !== null && award.baselineHeartRate !== null && (
+        <span>
+          Heart rate {Math.round(award.heartRate)} vs {Math.round(award.baselineHeartRate)} bpm baseline: +{award.heartRateXp ?? 0} heart-rate bonus
+        </span>
+      )}
+      {award.heartRate === null && <span>No heart rate: no heart-rate bonus</span>}
+    </small>
+  )
 }
 
 function ActivityXp({ activity }: { activity: ActivityDto }) {
@@ -39,13 +72,12 @@ function ActivityXp({ activity }: { activity: ActivityDto }) {
   return (
     <span className="xp-chips">
       {activity.awards.map((award) => (
-        <span
-          key={award.stat}
-          className={award.uncappedXp === null ? 'xp-chip' : 'xp-chip xp-chip-capped'}
-          title={award.uncappedXp === null ? undefined : `Uncapped: +${award.uncappedXp} ${award.stat.toUpperCase()}`}
-        >
-          +{award.xp} {award.stat.toUpperCase()}
-          {award.uncappedXp !== null && <small> capped</small>}
+        <span key={award.stat} className="xp-award">
+          <span className={award.uncappedXp === null ? 'xp-chip' : 'xp-chip xp-chip-capped'} title={awardTitle(award)}>
+            +{award.xp} {award.stat.toUpperCase()}
+            {award.uncappedXp !== null && <small> capped</small>}
+          </span>
+          <EfficiencyDetail award={award} />
         </span>
       ))}
     </span>

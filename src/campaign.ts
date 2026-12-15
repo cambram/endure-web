@@ -10,6 +10,7 @@ export type CampaignDto = {
   suggestedClass: string | null
   contentPackId: string
   contentPackName: string
+  predictionTokens: number
   raceDemands: BossDemandDto[]
   targets: CampaignTargetDto[]
   startDate: string
@@ -39,6 +40,21 @@ export type CampaignWeekDto = {
   loadRatio: number | null
   corruptionGained: number
   taper: TaperWeekDto | null
+  indicators?: WeekIndicatorDto[]
+  longRunSpikes?: WeekSpikeDto[]
+}
+
+export type WeekSpikeDto = { date: string; measure: 'DistanceKm' | 'MovingMinutes'; ratio: number; corruptionGained: number }
+
+export type WeekIndicatorDto = {
+  kind: 'LongSessionShare' | 'BackToBackShare'
+  measure: string
+  sessions: number
+  minSessions: number
+  share: number | null
+  bandLow: number
+  bandHigh: number
+  balanced: boolean
 }
 
 export type TaperWeekDto = { maxLoadRatio: number; limitSeconds: number; minRestDays: number; kept: boolean }
@@ -47,7 +63,8 @@ export type CharacterStatDto = { stat: string; name: string; abbreviation: strin
 
 export type CharacterDto = { characterLevel: number; stats: CharacterStatDto[] }
 
-export type CorruptionDayDto = { date: string; meter: number; isRestDay: boolean; isRecoveryDay: boolean }
+export type LongRunSpikeDto = { measure: 'DistanceKm' | 'MovingMinutes'; ratio: number; corruptionGained: number }
+export type CorruptionDayDto = { date: string; meter: number; isRestDay: boolean; isRecoveryDay: boolean; longRunSpike?: LongRunSpikeDto }
 
 export type CorruptionDto = { meter: number; isCorrupted: boolean; days: CorruptionDayDto[] }
 
@@ -89,7 +106,7 @@ export type ContentPackStatDto = { key: string; abbreviation: string; name: stri
 
 export type ContentPackClassDto = { key: string; name: string; suitedTo: string; bonusStat: string; bonus: number }
 
-export type ContentPackDemandDto = { key: string; label: string; unit: string; min: number; max: number; decimals: number; isRequired: boolean }
+export type ContentPackDemandDto = { key: string; label: string; unit: string; min: number; max: number; decimals: number; isRequired: boolean; isPrediction: boolean }
 
 export type ContentPackDto = {
   id: string

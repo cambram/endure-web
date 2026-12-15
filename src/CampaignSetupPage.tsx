@@ -12,18 +12,25 @@ export function CampaignSetupPage() {
   const [demandValues, setDemandValues] = useState<Record<string, string>>({})
   const [pickedClass, setPickedClass] = useState<string | null>(null)
   const [suggestion, setSuggestion] = useState<{ path: string; class: string | null } | null>(null)
+  const [packId, setPackId] = useState<string | null>(null)
+  const [firstEvent, setFirstEvent] = useState(false)
   const { packs, error: packsError } = useContentPacks()
-  const pack = packs?.[0]
+  const pack = packs?.find((p) => p.id === packId)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   const demands = pack?.demands ?? []
+  const hasPrediction = demands.some((demand) => demand.isPrediction)
+
+  function pickPack(id: string) {
+    setPackId(id)
+    setDemandValues({})
+    setPickedClass(null)
+  }
   const demandNumbers = demands.map((demand) => parseFloat(demandValues[demand.key] ?? ''))
   const suggestionPath =
     pack !== undefined && demands.length > 0 && demandNumbers.every((value) => !Number.isNaN(value))
-      ? `/api/content-packs/${pack.id}/suggested-class?${demands
-          .map((demand, index) => `${demand.key}=${demandNumbers[index]}`)
-          .join('&')}`
+      ? `/api/content-packs/${pack.id}/suggested-class?${demands.map((demand, index) => `${demand.key}=${demandNumbers[index]}`).join('&')}`
       : null
   const suggestedClass = suggestion?.path === suggestionPath ? suggestion.class : null
 
@@ -51,9 +58,10 @@ export function CampaignSetupPage() {
         method: 'POST',
         body: {
           raceName: String(form.get('raceName')),
-          raceDistanceKm: demandNumbers[0],
-          raceElevationGainM: demandNumbers[1],
+          contentPackId: pack?.id,
+          raceDemands: Object.fromEntries(demands.map((demand, index) => [demand.key, demandNumbers[index]])),
           class: selectedClass,
+          firstEventOfItsKind: hasPrediction && firstEvent,
           startDate: String(form.get('startDate')),
           endDate: String(form.get('endDate')),
         },
@@ -70,77 +78,104 @@ export function CampaignSetupPage() {
       <h1 className="divider-heading">Choose Your Quest</h1>
       <p className="muted">Name the A-priority race you are training for. It becomes your campaign's final boss.</p>
       <form className="auth-form" onSubmit={handleSubmit}>
-        <label>
-          Race name
-          <input name="raceName" maxLength={200} required />
-        </label>
-        <div className="form-row">
-          {demands.map((demand) => (
-            <label key={demand.key}>
-              {demand.label} ({demand.unit})
-              <input
-                name={demand.key}
-                type="number"
-                min={demand.min}
-                max={demand.max}
-                step={10 ** -demand.decimals}
-                value={demandValues[demand.key] ?? ''}
-                onChange={(event) => setDemandValues({ ...demandValues, [demand.key]: event.target.value })}
-                required={demand.isRequired}
-              />
-            </label>
-          ))}
-        </div>
-        <div className="form-row">
-          <label>
-            Start date
-            <input name="startDate" type="date" defaultValue={today()} required />
-          </label>
-          <label>
-            Race date
-            <input name="endDate" type="date" min={today()} required />
-          </label>
-        </div>
-
         <fieldset className="class-picker">
-          <legend>Character class</legend>
-          {pack?.classes.map((characterClass) => (
-            <label key={characterClass.key} className="class-option">
-              <input
-                type="radio"
-                name="class"
-                value={characterClass.key}
-                checked={selectedClass === characterClass.key}
-                onChange={() => setPickedClass(characterClass.key)}
-                required
-              />
-              <span className="class-name">
-                {characterClass.name}
-                {suggestedClass === characterClass.key && <span className="class-suggested">Suggested</span>}
-              </span>
-              <span className="muted">{characterClass.suitedTo}</span>
-              <span className="class-bonus">{classBonusText(pack, characterClass)}</span>
+          <legend>Choose a content pack</legend>
+          {packs?.map((p) => (
+            <label key={p.id} className="class-option">
+              <input type="radio" name="pack" value={p.id} checked={packId === p.id} onChange={() => pickPack(p.id)} required />
+              <span className="class-name">{p.name}</span>
+              <span className="muted">{p.description}</span>
+              <span className="class-bonus">{p.stats.map((stat) => stat.abbreviation).join(' · ')}</span>
             </label>
           ))}
-          {pack === undefined && packsError === null && <p className="muted">Loading classes…</p>}
+          {packs === null && packsError === null && <p className="muted">Loading packs…</p>}
           {packsError !== null && (
             <p className="form-error" role="alert">
               {packsError}
             </p>
           )}
         </fieldset>
+        {pack !== undefined && (
+          <>
+            <label>
+              Race name
+              <input name="raceName" maxLength={200} required />
+            </label>
+            <div className="form-row">
+              {demands.map((demand) => (
+                <label key={demand.key}>
+                  {demand.label} ({demand.unit})
+                  <input
+                    name={demand.key}
+                    type="number"
+                    min={demand.min}
+                    max={demand.max}
+                    step={10 ** -demand.decimals}
+                    value={demandValues[demand.key] ?? ''}
+                    onChange={(event) => setDemandValues({ ...demandValues, [demand.key]: event.target.value })}
+                    required={demand.isRequired}
+                  />
+                </label>
+              ))}
+            </div>
+            {hasPrediction && (
+              <label className="checkbox-row">
+                <input type="checkbox" checked={firstEvent} onChange={(event) => setFirstEvent(event.target.checked)} />
+                First race at this distance in this sport
+              </label>
+            )}
+            {hasPrediction && (
+              <p className="muted" role="note">
+                This gives you {firstEvent ? '2 prediction tokens' : '1 prediction token'} to change your predicted time later (2 for a
+                first race, otherwise 1).
+              </p>
+            )}
+            <div className="form-row">
+              <label>
+                Start date
+                <input name="startDate" type="date" defaultValue={today()} required />
+              </label>
+              <label>
+                Race date
+                <input name="endDate" type="date" min={today()} required />
+              </label>
+            </div>
 
-        <p className="class-lock" role="note">
-          Your class is locked for the whole campaign. Once you begin, it cannot be changed.
-        </p>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
+            <fieldset className="class-picker">
+              <legend>Character class</legend>
+              {pack.classes.map((characterClass) => (
+                <label key={characterClass.key} className="class-option">
+                  <input
+                    type="radio"
+                    name="class"
+                    value={characterClass.key}
+                    checked={selectedClass === characterClass.key}
+                    onChange={() => setPickedClass(characterClass.key)}
+                    required
+                  />
+                  <span className="class-name">
+                    {characterClass.name}
+                    {suggestedClass === characterClass.key && <span className="class-suggested">Suggested</span>}
+                  </span>
+                  <span className="muted">{characterClass.suitedTo}</span>
+                  <span className="class-bonus">{classBonusText(pack, characterClass)}</span>
+                </label>
+              ))}
+            </fieldset>
+
+            <p className="class-lock" role="note">
+              Your class is locked for the whole campaign. Once you begin, it cannot be changed.
+            </p>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" disabled={pending}>
+              Begin campaign
+            </button>
+          </>
         )}
-        <button type="submit" disabled={pending}>
-          Begin campaign
-        </button>
       </form>
     </section>
   )

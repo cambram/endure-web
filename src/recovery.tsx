@@ -56,7 +56,7 @@ export function CorruptionCard({ campaignId }: { campaignId: number }) {
               key={day.date}
               className={day.meter >= 100 ? 'corruption-day corruption-day-full' : 'corruption-day'}
               style={{ height: `${Math.max(day.meter, 3)}%` }}
-              title={`${formatDay(day.date)}: ${day.meter}${day.isRestDay ? ', rest day' : ''}${day.isRecoveryDay ? ', recovery' : ''}`}
+              title={`${formatDay(day.date)}: ${day.meter}${day.isRestDay ? ', rest day' : ''}${day.isRecoveryDay ? ', recovery' : ''}${day.longRunSpike ? `, long-run spike ${Math.round(day.longRunSpike.ratio * 100)}% by ${day.longRunSpike.measure === 'DistanceKm' ? 'distance' : 'time'}, +${day.longRunSpike.corruptionGained}` : ''}`}
             />
           ))}
         </ol>
