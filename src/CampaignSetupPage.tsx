@@ -26,14 +26,31 @@ export function CampaignSetupPage() {
     (demand) => demand.requiredWhenKey === null || valueOf(demand.requiredWhenKey) > demand.requiredWhenAbove,
   )
   const isRequired = (demand: ContentPackDemandDto) => demand.isRequired || demand.requiredWhenKey !== null
+  const hasManyTables = (pack?.targetBrackets.length ?? 0) > 1
+  const distanceKeys = hasManyTables ? (pack?.targetBrackets ?? []).flatMap((table) => table.appliesTo) : []
   const stageTargets = (pack?.targetBrackets ?? []).flatMap((table) => {
     const tableValue = valueOf(table.demand)
     const bracket = table.brackets.filter((b) => tableValue > b.overValue).at(-1)
-    if (!demands.some((d) => d.requiredWhenKey !== null) || bracket === undefined) return []
+    if (!(demands.some((d) => d.requiredWhenKey !== null) || hasManyTables) || bracket === undefined) return []
     return table.appliesTo
       .filter((key) => demands.some((d) => d.key === key && !Number.isNaN(valueOf(key))))
       .map((key) => ({ demand: demands.find((d) => d.key === key)!, target: valueOf(key) * bracket.targetShare, share: bracket.targetShare }))
   })
+  const demandInput = (demand: ContentPackDemandDto) => (
+    <label key={demand.key}>
+      {demand.label} ({demand.unit}){!isRequired(demand) && ' (optional)'}
+      <input
+        name={demand.key}
+        type="number"
+        min={demand.min}
+        max={demand.max}
+        step={10 ** -demand.decimals}
+        value={demandValues[demand.key] ?? demand.default ?? ''}
+        onChange={(event) => setDemandValues({ ...demandValues, [demand.key]: event.target.value })}
+        required={isRequired(demand)}
+      />
+    </label>
+  )
   const hasPrediction = demands.some((demand) => demand.isPrediction)
 
   function pickPack(id: string) {
@@ -67,6 +84,7 @@ export function CampaignSetupPage() {
   }, [suggestionPath])
 
   const selectedClass = pickedClass ?? suggestedClass
+  const noSuggestion = suggestionPath !== null && suggestion?.path === suggestionPath && suggestion.class === null
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -124,27 +142,17 @@ export function CampaignSetupPage() {
               Race name
               <input name="raceName" maxLength={200} required />
             </label>
-            <div className="form-row">
-              {demands.map((demand) => (
-                <label key={demand.key}>
-                  {demand.label} ({demand.unit}){!isRequired(demand) && ' (optional)'}
-                  <input
-                    name={demand.key}
-                    type="number"
-                    min={demand.min}
-                    max={demand.max}
-                    step={10 ** -demand.decimals}
-                    value={demandValues[demand.key] ?? demand.default ?? ''}
-                    onChange={(event) => setDemandValues({ ...demandValues, [demand.key]: event.target.value })}
-                    required={isRequired(demand)}
-                  />
-                </label>
-              ))}
-            </div>
+            {distanceKeys.length > 0 && (
+              <fieldset className="class-picker">
+                <legend>Race distances</legend>
+                <div className="form-row">{demands.filter((demand) => distanceKeys.includes(demand.key)).map(demandInput)}</div>
+              </fieldset>
+            )}
+            <div className="form-row">{demands.filter((demand) => !distanceKeys.includes(demand.key)).map(demandInput)}</div>
             {stageTargets.length > 0 && (
               <p className="muted" role="note">
-                Longest-stage training targets:{' '}
-                {stageTargets.map((t) => `${t.demand.label.replace('Longest stage ', '').toLowerCase()} ${Math.round(t.target * 100) / 100} ${t.demand.unit} (${Math.round(t.share * 100)}%)`).join(', ')}
+                Training targets:{' '}
+                {stageTargets.map((t) => `${t.demand.label.replace('Longest stage ', '').replace(' distance', '').toLowerCase()} ${Math.round(t.target * 100) / 100} ${t.demand.unit} (${Math.round(t.share * 100)}%)`).join(', ')}
               </p>
             )}
             {hasPrediction && (
@@ -172,6 +180,7 @@ export function CampaignSetupPage() {
 
             <fieldset className="class-picker">
               <legend>Character class</legend>
+              {noSuggestion && <p className="muted">This pack has no suggestion. Pick the class you want to grow.</p>}
               {pack.classes.map((characterClass) => (
                 <label key={characterClass.key} className="class-option">
                   <input
