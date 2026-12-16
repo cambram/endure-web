@@ -97,7 +97,7 @@ function WeekCard({ week }: { week: CampaignWeekDto }) {
       )}
       {week.taper !== null && <TaperStatus week={week} taper={week.taper} />}
       {week.indicators?.map((indicator) => (
-        <IndicatorLine key={indicator.kind} indicator={indicator} />
+        <IndicatorLine key={indicator.label ?? indicator.kind} indicator={indicator} />
       ))}
       {week.longRunSpikes?.map((spike) => (
         <SpikeLine key={spike.date} spike={spike} />
