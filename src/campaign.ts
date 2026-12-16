@@ -47,6 +47,7 @@ export type CampaignWeekDto = {
 export type WeekSpikeDto = { date: string; measure: 'DistanceKm' | 'MovingMinutes'; ratio: number; corruptionGained: number }
 
 export type WeekIndicatorDto = {
+  label?: string
   kind: 'LongSessionShare' | 'BackToBackShare'
   measure: string
   sessions: number

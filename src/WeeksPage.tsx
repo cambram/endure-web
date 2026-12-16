@@ -41,7 +41,7 @@ function TaperStatus({ week, taper }: { week: CampaignWeekDto; taper: TaperWeekD
 }
 
 function IndicatorLine({ indicator }: { indicator: WeekIndicatorDto }) {
-  const label = indicator.kind === 'LongSessionShare' ? 'Long-run share' : 'Back-to-back share'
+  const label = indicator.label ?? (indicator.kind === 'LongSessionShare' ? 'Long-run share' : 'Back-to-back share')
   const band = `${Math.round(indicator.bandLow * 100)}% to ${Math.round(indicator.bandHigh * 100)}%`
   if (indicator.share === null && indicator.sessions >= indicator.minSessions) {
     return (
